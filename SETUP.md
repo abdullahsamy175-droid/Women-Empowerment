@@ -1,0 +1,212 @@
+# Bayt — Setup and User Guide
+
+How to install the Women Empowerment Platform on a Windows laptop with XAMPP, run it, and use it as a
+customer, a provider and an admin.
+
+---
+
+## 1. What you need (install once)
+
+| Program | Why | Where |
+|---|---|---|
+| **XAMPP** | The MySQL database (and phpMyAdmin to load it) | https://www.apachefriends.org |
+| **Node.js — LTS version** | Runs the backend and the website | https://nodejs.org |
+| **Git** (optional, recommended) | Download the code and get updates with one command | https://git-scm.com |
+
+When installing Node.js keep the defaults (leave **"Add to PATH"** ticked).
+Then **close every PowerShell window and open a new one**, and check:
+
+```
+node -v
+npm -v
+```
+
+Both should print a version number. If `npm` is "not recognized", restart the laptop.
+
+---
+
+## 2. Download the code
+
+**With Git (recommended — updating later is one command):**
+
+```
+cd D:\
+git clone https://github.com/yourcoderomar/women-empowerment.git
+cd women-empowerment
+```
+
+**Without Git:** open https://github.com/yourcoderomar/women-empowerment → green **Code** button → **Download ZIP**
+→ extract it (for example to `D:\women-empowerment`). A ZIP does not update itself: download it again to get changes.
+
+---
+
+## 3. Create the database
+
+1. Open the **XAMPP Control Panel** and click **Start** next to **Apache** and **MySQL** (both turn green).
+2. Open http://localhost/phpmyadmin
+3. Click the **Import** tab → **Choose file** → pick `database/women_platform.sql` from the project folder → **Import**.
+
+This creates the database **`women_platform`** with all tables, demo accounts, demo products and their photos.
+You do not need to create the database first.
+
+> Importing again deletes everything in `women_platform` and loads the demo data fresh. Use it to reset.
+
+---
+
+## 4. Settings file (`.env`)
+
+In the project folder, copy `.env.example` to a new file named `.env` (in PowerShell: `copy .env.example .env`).
+The defaults work with a fresh XAMPP:
+
+```
+PORT=3000
+DATABASE_URL=mysql://root:@localhost:3306/women_platform
+JWT_SECRET=change-me-to-a-long-random-string
+ADMIN_SECRET=dev-admin-secret
+```
+
+If your MySQL `root` user has a password, put it after `root:` → `mysql://root:YOURPASSWORD@localhost:3306/women_platform`.
+
+---
+
+## 5. Install and start
+
+You need **two PowerShell windows**, both left open while you use the app.
+
+**Window 1 — backend** (in the project folder):
+
+```
+npm install
+npm run dev
+```
+
+Wait for `API running on http://localhost:3000`.
+
+**Window 2 — website** (in the `client` folder):
+
+```
+cd client
+npm install
+npm run dev
+```
+
+Wait for `Local: http://localhost:5173/`.
+
+`npm install` is only needed the first time and after updates. Next time just run `npm run dev` in each window.
+
+**Open http://localhost:5173 in Chrome or Edge.**
+
+---
+
+## 6. Demo accounts
+
+All passwords: **`password123`**
+
+| Email | Role | Notes |
+|---|---|---|
+| `sara@example.com` | Customer | Also `omar@`, `laila@`, `karim@example.com` |
+| `mona@example.com` | Provider — Mona's Kitchen | Verified, sells food, a craft and a service |
+| `hoda@example.com` | Provider — Hoda Handmade | Verified, sells crafts |
+| `salma@example.com` | Provider — Salma Home Services | Verified, sells cleaning services |
+| `nour@example.com` | Provider — Nour Sweets | **Pending**: waiting for an admin |
+| `admin@example.com` | Admin | Verifies providers |
+
+---
+
+## 7. How to use the app
+
+### Customer (e.g. sara)
+
+1. **Browse** — switch between *Homemade food*, *Handmade crafts* and *Home services*, or search.
+   - "Only 2 left" = low stock. "Out of stock" items can't be added.
+2. **Add to cart** (or **Book** for a service). One order comes from **one store**; adding from another store asks
+   whether to empty the cart first.
+3. **Cart** (top right) → checkout:
+   1. Change quantities with − / + (it stops at the stock available).
+   2. For a service, **choose an appointment time**.
+   3. Choose a saved **address** or add a new one.
+   4. Optional note for the store (e.g. a message on the cake).
+   5. **Place order**. Food and crafts add a 20 EGP delivery fee; services have none.
+4. You land on the **order page** showing its progress: Pending → Accepted → In progress → Completed.
+   You can **Cancel** while it is still pending.
+5. **Orders** lists all your orders; click one to open it.
+
+You can fill a cart without logging in — you'll be asked to log in at checkout and brought back to the cart.
+
+### Provider (e.g. mona)
+
+- **Orders** — incoming orders. Open one and move it along: **Mark accepted** (or **Cancel**) →
+  **Mark in progress** → **Mark completed**. The order page shows the items, booked time, address and the
+  customer's phone number.
+- **My shop** — everything you sell, grouped by type:
+  - **Add listing** — title, description, category, photo (JPEG/PNG/WebP, **under 2 MB**), price, and stock
+    (leave stock empty for "made to order"). For services: hourly rate and hours needed.
+  - **Edit** — change any field or replace the photo.
+  - **Restock** — appears on out-of-stock items; set a new stock number.
+  - **Hide / Show** (food) — take an item off the market without deleting it.
+  - **Delete** — asks "Delete for good?" on the same row; click **Delete** again to confirm or **Keep** to cancel.
+    Prefer **Hide** for items that have past orders (deleting removes the item name from those orders).
+  - **Time slots** (services) — add the dates and times customers can book. **Customers can't book a service
+    that has no free time**, so keep adding times. Booked times can't be changed; free ones can be removed.
+- **Documents** — upload your verification documents (ID card, criminal record, birth certificate) as photos or
+  scans. A **new provider must do this first**: an admin checks them and accepts the shop before she can sell.
+
+### Admin (admin@example.com)
+
+- **Verify** — providers waiting for approval.
+  - Click **Documents (n)** to see what each one uploaded, plus her national ID number.
+  - **Accept** to let her sell, or **Reject**. Accepting someone with no documents asks you to confirm first.
+- After you accept a provider, her **My shop** unlocks the next time she opens a page.
+
+**Try the whole flow:** log in as `nour@` → Documents → upload a photo → log out → log in as `admin@` → Verify →
+open Nour's documents → Accept → log in as `nour@` → My shop → Add listing.
+
+---
+
+## 8. Getting updates
+
+**With Git:** in the project folder
+
+```
+git pull
+npm install
+cd client
+npm install
+```
+
+Then restart both windows (`Ctrl + C`, then `npm run dev` again) and press **Ctrl + Shift + R** in the browser.
+
+If the update changed the demo data (`database/women_platform.sql`), import it again in phpMyAdmin (step 3).
+This resets all data.
+
+**With a ZIP:** download it again, copy your `.env` into the new folder, and repeat steps 5 (and 3 if needed).
+
+---
+
+## 9. Problems and fixes
+
+| You see | Why | Fix |
+|---|---|---|
+| `npm : The term 'npm' is not recognized` | Node.js isn't installed or PowerShell was open before installing | Install Node.js LTS, close all PowerShell windows, open a new one (or restart) |
+| `ECONNREFUSED ... :3306` in the backend window | MySQL isn't running | XAMPP Control Panel → **Start** MySQL. If it won't start, click **Logs** |
+| `Unknown database 'women_platform'` | Database not imported | Do step 3 |
+| "Wrong email or password" with demo accounts | Demo data not loaded | Import `database/women_platform.sql` again |
+| Page shows "Request failed (500)" | Backend not running or can't reach MySQL | Check window 1 for the error |
+| Old version of the site (e.g. no **Cart** link) | An old `npm run dev` is still running | Close all windows, run `taskkill /F /IM node.exe`, start both again, open the address Vite prints, **Ctrl + Shift + R** |
+| Port already in use / site on `:5174` | Another copy is running | Same as above |
+| Products show a coloured letter instead of a photo | Old database, or the item has no photo | Re-import the SQL file (step 3); new items need a photo added in **My shop** |
+| `request entity too large` when adding a product | Photo is bigger than 2 MB | Use a smaller photo (resize it, or take a screenshot of it) |
+| Changed settings in `.env` but nothing changed | Backend reads `.env` at start | Restart window 1 |
+
+**Stop everything:** close both PowerShell windows (or press `Ctrl + C` in each). To stop all Node processes at
+once: `taskkill /F /IM node.exe`.
+
+---
+
+## 10. Open it from another device (optional)
+
+With the app running on this laptop, a phone or laptop on the **same Wi-Fi** can use it too:
+
+1. Run `ipconfig` and note the **IPv4 Address** (e.g. `192.168.1.20`).
+2. When Windows asks, **Allow** Node.js on private networks.
+3. On the other device open `http://192.168.1.20:5173`.

@@ -2,6 +2,8 @@
 
 Node.js + Express + MySQL (XAMPP) API connecting home-based women providers (homemade food, handmade products, household services) with customers.
 
+**New laptop? Start with [SETUP.md](SETUP.md)** — install, run and use the app step by step (customer, provider and admin).
+
 Requirements, database design (from the ERD) and the endpoint list: [docs/requirements.md](docs/requirements.md)
 
 ## Run (with XAMPP)
