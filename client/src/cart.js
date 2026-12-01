@@ -9,17 +9,15 @@ export function useCart() {
   const [lines, setLines] = useState(load);
   useEffect(() => { try { localStorage.setItem('cart', JSON.stringify(lines)); } catch { /* storage off: cart lives in memory */ } }, [lines]);
 
-  // Returns 'added', 'max' (already holding all the stock there is) or 'kept' (user kept their cart from another store).
-  function add(kind, item) {
+  // Returns 'added', 'max' (already holding all the stock there is) or 'other-store' (cart holds another store's items;
+  // call again with { replace: true } once the user agrees to empty it).
+  function add(kind, item, { replace = false } = {}) {
     const k = KINDS[kind];
     const key = `${kind}-${item[k.id]}`;
     const stock = item.stock_quantity ?? null; // null = made to order, no limit
     const inCart = lines.find((l) => l.key === key);
     if (stock !== null && (inCart?.qty ?? 0) >= stock) return 'max';
-    if (lines.length && lines[0].provider_id !== item.provider_id &&
-        !confirm(`Your cart has items from ${lines[0].store_name}. One order can only come from one store. Empty the cart and add this instead?`)) {
-      return 'kept';
-    }
+    if (lines.length && lines[0].provider_id !== item.provider_id && !replace) return 'other-store';
     setLines((prev) => {
       const same = prev[0]?.provider_id === item.provider_id ? prev : [];
       const found = same.find((l) => l.key === key);

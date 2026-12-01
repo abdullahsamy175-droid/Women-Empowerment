@@ -4,6 +4,7 @@ import { DOC_TYPES } from '../docTypes.js';
 import PageHead from '../components/PageHead.jsx';
 import Empty from '../components/Empty.jsx';
 import Banner from '../components/Banner.jsx';
+import ConfirmButton from '../components/ConfirmButton.jsx';
 import { RowSkeletons } from '../components/Skeleton.jsx';
 
 // Pending providers with the documents they uploaded, so the admin can check them before accepting.
@@ -20,8 +21,6 @@ export default function Admin() {
   useEffect(() => { load(); }, []);
 
   async function verify(p, verification_status) {
-    if (verification_status === 'accepted' && !p.docs.length &&
-        !confirm(`${p.store_name} hasn't uploaded any documents. Accept anyway?`)) return;
     try { await api(`/providers/${p.provider_id}/verification`, { method: 'PATCH', body: { verification_status } }); load(); }
     catch (e) { setError(e.message); }
   }
@@ -41,7 +40,9 @@ export default function Admin() {
                   {p.docs.length ? `Documents (${p.docs.length})` : 'No documents'}
                 </button>
                 <div className="row-actions">
-                  <button className="btn sm" onClick={() => verify(p, 'accepted')}>Accept</button>
+                  {p.docs.length
+                    ? <button className="btn sm" onClick={() => verify(p, 'accepted')}>Accept</button>
+                    : <ConfirmButton className="btn sm" question="No documents. Accept anyway?" yes="Accept" onConfirm={() => verify(p, 'accepted')}>Accept</ConfirmButton>}
                   <button className="btn ghost sm" onClick={() => verify(p, 'rejected')}>Reject</button>
                 </div>
               </div>

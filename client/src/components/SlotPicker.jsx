@@ -7,7 +7,9 @@ const time = (t) => t?.slice(0, 5);
 export default function SlotPicker({ serviceId, value, onChange }) {
   const [slots, setSlots] = useState(null);
   useEffect(() => {
-    api(`/slots?service_id=${serviceId}&is_booked=false`).then(setSlots).catch(() => setSlots([]));
+    api(`/slots?service_id=${serviceId}&is_booked=false`)
+      .then((list) => setSlots(list.sort((a, b) => `${a.slot_date}${a.start_time}`.localeCompare(`${b.slot_date}${b.start_time}`))))
+      .catch(() => setSlots([]));
   }, [serviceId]);
 
   if (slots === null) return <div className="ph" style={{ height: 40 }} />;

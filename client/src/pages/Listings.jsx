@@ -6,6 +6,7 @@ import PageHead from '../components/PageHead.jsx';
 import Empty from '../components/Empty.jsx';
 import Banner from '../components/Banner.jsx';
 import ItemForm from '../components/ItemForm.jsx';
+import ConfirmButton from '../components/ConfirmButton.jsx';
 import { RowSkeletons } from '../components/Skeleton.jsx';
 
 function Thumb({ item }) {
@@ -42,7 +43,6 @@ export default function Listings({ user }) {
   }
 
   async function remove(kind, item) {
-    if (!confirm(`Delete "${item.title}"? Customers will no longer see it. This can't be undone.`)) return;
     const k = KINDS[kind];
     try { await api(`${k.path}/${item[k.id]}`, { method: 'DELETE' }); setMsg({ text: `Deleted "${item.title}".` }); load(); }
     catch (e) { setMsg({ error: true, text: `${e.message}. If it has past orders, hide it or set its stock to 0 instead.` }); }
@@ -98,7 +98,7 @@ export default function Listings({ user }) {
                         </button>
                       )}
                       <button className="btn ghost sm" onClick={() => setEditing(editing === key ? null : key)}>{editing === key ? 'Close' : 'Edit'}</button>
-                      <button className="btn ghost sm danger" onClick={() => remove(kind, item)}>Delete</button>
+                      <ConfirmButton className="btn ghost sm danger" question="Delete for good?" yes="Delete" onConfirm={() => remove(kind, item)}>Delete</ConfirmButton>
                     </div>
                   </div>
                   {editing === key && (

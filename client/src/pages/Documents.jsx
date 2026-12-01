@@ -4,6 +4,7 @@ import { api, uploadImage } from '../api.js';
 import { DOC_TYPES } from '../docTypes.js';
 import Field from '../components/Field.jsx';
 import Banner from '../components/Banner.jsx';
+import ConfirmButton from '../components/ConfirmButton.jsx';
 import { RowSkeletons } from '../components/Skeleton.jsx';
 
 const STATUS = {
@@ -36,7 +37,6 @@ export default function Documents({ user }) {
   }
 
   async function remove(doc) {
-    if (!confirm(`Remove your ${DOC_TYPES[doc.document_type]}?`)) return;
     try { await api(`/documents/${doc.document_id}`, { method: 'DELETE' }); load(); }
     catch (e) { setMsg({ error: true, text: e.message }); }
   }
@@ -72,7 +72,9 @@ export default function Documents({ user }) {
                       {list.map((d) => (
                         <span key={d.document_id} className="doc-chip">
                           <a href={d.file_url} target="_blank" rel="noreferrer">View</a>
-                          <button className="link" onClick={() => remove(d)} aria-label={`Remove ${label}`}>×</button>
+                          <ConfirmButton className="link" question="Remove?" yes="Remove" onConfirm={() => remove(d)}>
+                            <span aria-label={`Remove ${label}`}>×</span>
+                          </ConfirmButton>
                         </span>
                       ))}
                       {!list.length && <span className="pill">Missing</span>}

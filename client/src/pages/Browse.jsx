@@ -25,7 +25,20 @@ export default function Browse({ user, cart }) {
   function add(item) {
     const result = cart.add(kind, item);
     if (result === 'max') return setMsg({ error: true, text: <>You already have all {item.stock_quantity} "{item.title}" in your cart. <Link to="/cart">View cart</Link></> });
-    if (result !== 'added') return;
+    if (result === 'other-store') {
+      const store = cart.lines[0].store_name;
+      return setMsg({
+        text: <>
+          Your cart has items from {store}. One order can only come from one store.{' '}
+          <span className="banner-actions">
+            <button className="btn sm" onClick={() => { cart.add(kind, item, { replace: true }); setMsg({ text: <>Started a new cart with "{item.title}". <Link to="/cart">View cart</Link></> }); }}>
+              Empty cart and add
+            </button>
+            <button className="btn ghost sm" onClick={() => setMsg(null)}>Keep my cart</button>
+          </span>
+        </>,
+      });
+    }
     setMsg({ text: <>Added "{item.title}" to your cart. <Link to="/cart">View cart</Link></> });
   }
 

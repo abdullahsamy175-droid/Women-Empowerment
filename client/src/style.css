@@ -364,3 +364,16 @@ a.btn.sm { padding: 6px 14px; font-size: 13px; }
   .edit-panel { padding: 4px 16px 20px; }
 }
 .doc-file { aspect-ratio: 4 / 3; display: grid; place-items: center; border-radius: 12px; border: 1px dashed var(--line); background: #f4f4f5; color: var(--ink-2); }
+
+.status-card .pill { text-transform: none; }
+
+/* In-page confirmation (replaces browser pop-ups). */
+.confirm { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; animation: rise 0.25s var(--ease); }
+.confirm-q { font-size: 13px; font-weight: 500; color: #b91c1c; }
+.btn.danger-solid { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.btn.danger-solid:hover { background: #991b1b; }
+.banner-actions { display: inline-flex; gap: 6px; margin-left: 4px; }
+.banner .banner-actions button { all: revert; }
+.banner .banner-actions .btn { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; cursor: pointer; border: 1px solid var(--ink); }
+.banner .banner-actions .btn:not(.ghost) { background: var(--ink); color: #fff; }
+.banner .banner-actions .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
