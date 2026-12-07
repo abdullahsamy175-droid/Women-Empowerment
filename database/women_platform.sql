@@ -270,35 +270,64 @@ INSERT INTO categories (category_name, description, parent_category_id) VALUES
   ('Household Services', 'Cleaning and other services at home',  NULL),
   ('Cakes & Desserts',   'Cakes, sweets and oriental desserts',  1),
   ('Main Dishes',        'Traditional home-cooked meals',        1),
-  ('Knitting & Crochet', 'Bags, blankets and clothes',           2),
+  ('Knitting & Crochet', 'Bags, blankets, toys and clothes',     2),
   ('Accessories',        'Jewelry and small gifts',              2),
-  ('Cleaning',           'Apartment and kitchen cleaning',       3);
+  ('Cleaning',           'Apartment, kitchen and window cleaning', 3),
+  ('Laundry & Ironing',  'Ironing, folding and putting away',    3),
+  ('Pickles & Jams',     'Homemade jams, pickles and preserves', 1),
+  ('Breads & Pastries',  'Baladi bread, feteer and breakfast',   1),
+  ('Cooking & Catering', 'Cooking help and lessons at home',     3);
 
+-- Every product belongs to one store only; no two stores offer the same thing.
+--   Mona's Kitchen      = home-cooked meals + cooking services
+--   Nour Sweets         = nothing yet: she is waiting for an admin, and adds her products after she is accepted
+--   Hoda Handmade       = crochet, knitting and beadwork + homemade jams and pickles
+--   Salma Home Services = cleaning and ironing services + breakfast breads
 -- stock_quantity NULL = made to order
 INSERT INTO food_items (provider_id, category_id, title, description, price, stock_quantity, is_available, preparation_time_min, nutrition_facts) VALUES
-  (1, 4, 'Chocolate cake',      'Rich homemade chocolate cake, 1kg',     150, 3,    true,  180, '350 kcal per slice'),
-  (1, 5, 'Molokhia with rice',  'Family meal for 4 with chicken',          90, NULL, true,  90,  '600 kcal per portion'),
-  (1, 4, 'Basbousa tray',       'Semolina cake with syrup, 20 pieces',    120, 9,    true,  120, '250 kcal per piece'),
-  (1, 5, 'Stuffed vine leaves', 'Mahshi warak enab, 1kg',                 140, NULL, false, 150, NULL);
+  (1, 5, 'Molokhia with rice',     'Family meal for 4 with chicken',                                  90, NULL, true,  90,  '600 kcal per portion'),
+  (1, 5, 'Koshari family box',     'Rice, lentils, pasta and chickpeas with crispy onions and spicy tomato sauce, serves 4', 110, 10, true, 60, '700 kcal per portion'),
+  (1, 5, 'Macarona bechamel tray', 'Baked pasta with spiced minced beef and creamy bechamel, serves 6', 160, 3,   true,  120, '650 kcal per portion'),
+  (1, 5, 'Kousa mahshi',           'Zucchini stuffed with herbed rice in tomato sauce, 1kg',          130, 0,    true,  150, '300 kcal per portion'),
+  (1, 5, 'Stuffed vine leaves',    'Mahshi warak enab with lemon, 1kg',                               140, NULL, true,  150, '320 kcal per portion'),
+  (1, 5, 'Hawawshi',               'Baladi bread stuffed with spiced minced beef, 2 pieces',           70, NULL, false, 45,  '550 kcal per piece'),
+  (2, 10, 'Strawberry jam',        'Homemade strawberry jam, 3 jars of 350g',                        95, 8,    true,  60,  '50 kcal per spoon'),
+  (2, 10, 'Pickled red cabbage',   'Crunchy pickled red cabbage with garlic, 2 jars',                 65, 6,    true,  30,  '20 kcal per serving'),
+  (3, 11, 'Feteer meshaltet',      'Flaky layered feteer with ghee, served with honey and cheese',    120, NULL, true, 60,  '500 kcal per quarter'),
+  (3, 11, 'Foul and baladi bread breakfast', 'Slow-cooked foul medames with 4 fresh baladi loaves, serves 2', 75, NULL, true, 40, '450 kcal per portion');
 
 INSERT INTO craft_items (provider_id, category_id, title, description, price, stock_quantity, customizable, material_used) VALUES
-  (2, 6, 'Knitted tote bag',  'Hand-knitted shoulder bag',            200, 2,    true,  'Cotton yarn'),
-  (2, 6, 'Crochet blanket',   'Baby blanket, 80×100 cm',              450, 1,    true,  'Soft acrylic yarn'),
-  (2, 7, 'Beaded bracelet',   'Made to order in your colors',          60, NULL, true,  'Glass beads'),
-  (1, 6, 'Crochet cake cover',  'Handmade cover for cake trays',        80, NULL, true,  'Cotton yarn');
+  (2, 6, 'Knitted tote bag',       'Hand-knitted shoulder bag',                       200, 2,    true,  'Cotton yarn'),
+  (2, 6, 'Crochet blanket',        'Baby blanket, 80×100 cm',                         450, 1,    true,  'Soft acrylic yarn'),
+  (2, 7, 'Beaded bracelet',        'Made to order in your colors',                     60, NULL, true,  'Glass beads'),
+  (2, 6, 'Crochet cake cover',     'Handmade cover for cake trays',                    80, NULL, true,  'Cotton yarn'),
+  (2, 6, 'Amigurumi cat',          'Crocheted toy cat with a hat and bow, about 20 cm', 150, 4,  true,  'Acrylic yarn and safety eyes'),
+  (2, 7, 'Beaded flower earrings', 'Hand-beaded flower and strawberry drop earrings',  120, 5,    false, 'Glass beads and crystals');
 
 INSERT INTO domestic_services (provider_id, category_id, title, description, hourly_rate, hours_needed) VALUES
-  (3, 8, 'Full apartment cleaning', 'Up to 3 rooms, including bathrooms', 100, 4),
-  (3, 8, 'Kitchen deep clean',      'Cabinets, oven and fridge',          120, 2),
-  (1, 8, 'Kitchen cleaning after parties', 'Dishes, counters and floor',  80, 3);
+  (3, 8, 'Full apartment cleaning',        'Up to 3 rooms, including bathrooms',                     100, 4),
+  (3, 8, 'Kitchen deep clean',             'Cabinets, oven and fridge',                              120, 2),
+  (3, 8, 'Kitchen cleaning after parties', 'Dishes, counters and floor',                              80, 3),
+  (3, 9, 'Ironing and folding',            'Up to 30 pieces ironed, folded and put away',             60, 2),
+  (3, 8, 'Window and balcony cleaning',    'Windows inside and out, balcony floor and railings',      90, 2),
+  (1, 12, 'Home cooking lesson',           'Learn to cook two Egyptian dishes in your own kitchen',  150, 2),
+  (1, 12, 'Party cooking at your home',    'Mona cooks a full meal for your guests in your kitchen', 130, 5);
 
--- Demo photos, served by the frontend from client/public/images.
+-- Demo photos, served by the frontend from client/public/images (credits in CREDITS.md there).
 UPDATE food_items SET image_url = CONCAT('/images/', LOWER(REPLACE(title, ' ', '-')), '.webp')
-  WHERE title IN ('Chocolate cake', 'Molokhia with rice', 'Basbousa tray');
+  WHERE title IN ('Molokhia with rice');
+UPDATE food_items SET image_url = CONCAT('/images/', LOWER(REPLACE(title, ' ', '-')), '.jpg')
+  WHERE title IN ('Koshari family box', 'Macarona bechamel tray', 'Kousa mahshi', 'Stuffed vine leaves',
+                  'Hawawshi', 'Strawberry jam', 'Pickled red cabbage',
+                  'Feteer meshaltet', 'Foul and baladi bread breakfast');
 UPDATE craft_items SET image_url = CONCAT('/images/', LOWER(REPLACE(title, ' ', '-')), '.webp')
   WHERE title IN ('Knitted tote bag', 'Crochet blanket', 'Beaded bracelet', 'Crochet cake cover');
+UPDATE craft_items SET image_url = CONCAT('/images/', LOWER(REPLACE(title, ' ', '-')), '.jpg')
+  WHERE title IN ('Amigurumi cat', 'Beaded flower earrings');
 UPDATE domestic_services SET image_url = CONCAT('/images/', LOWER(REPLACE(title, ' ', '-')), '.webp')
   WHERE title IN ('Full apartment cleaning', 'Kitchen deep clean', 'Kitchen cleaning after parties');
+UPDATE domestic_services SET image_url = CONCAT('/images/', LOWER(REPLACE(title, ' ', '-')), '.jpg')
+  WHERE title IN ('Ironing and folding', 'Window and balcony cleaning', 'Home cooking lesson', 'Party cooking at your home');
 
 INSERT INTO appointment_slots (service_id, slot_date, start_time, end_time, is_booked) VALUES
   (1, '2026-11-01', '09:00', '13:00', true),
@@ -306,36 +335,46 @@ INSERT INTO appointment_slots (service_id, slot_date, start_time, end_time, is_b
   (1, '2026-11-04', '14:00', '18:00', false),
   (2, '2026-11-01', '14:00', '16:00', false),
   (2, '2026-11-03', '10:00', '12:00', false),
-  (3, '2026-12-05', '16:00', '19:00', false);
+  (3, '2026-12-05', '16:00', '19:00', false),
+  (1, '2026-12-14', '09:00', '13:00', false),
+  (2, '2026-12-15', '10:00', '12:00', false),
+  (3, '2026-12-19', '16:00', '19:00', false),
+  (4, '2026-12-13', '10:00', '12:00', false),
+  (4, '2026-12-16', '15:00', '17:00', false),
+  (5, '2026-12-17', '09:00', '11:00', false),
+  (5, '2026-12-21', '13:00', '15:00', false),
+  (6, '2026-12-18', '11:00', '13:00', false),
+  (6, '2026-12-22', '17:00', '19:00', false),
+  (7, '2026-12-24', '12:00', '17:00', false);
 
 -- Orders in every status. Totals = sum of lines + 20 delivery for food/craft orders.
 INSERT INTO orders (customer_id, provider_id, delivery_address_id, special_instruction, status, sub_total_amount, delivery_fee, total_amount, order_date) VALUES
-  (1, 1, 1, 'Please write "Happy Birthday" on the cake', 'completed',   420, 20, 440, '2026-10-10 12:00:00'),
+  (1, 1, 1, 'Extra crispy onions on the koshari please', 'completed',   380, 20, 400, '2026-10-10 12:00:00'),
   (2, 2, 2, NULL,                                          'in_progress', 200, 20, 220, '2026-10-18 15:30:00'),
   (3, 3, 3, 'There is a cat at home',                      'completed',   400, 0,  400, '2026-10-15 09:00:00'),
   (1, 2, 1, 'Blue and white beads please',                 'pending',     180, 20, 200, '2026-10-22 18:45:00'),
   (4, 1, 4, NULL,                                          'cancelled',    90, 20, 110, '2026-10-20 13:10:00'),
-  (2, 1, 2, 'Less sugar if possible',                      'accepted',    120, 20, 140, '2026-10-22 10:00:00');
+  (2, 1, 2, 'Less salt if possible',                       'accepted',    140, 20, 160, '2026-10-22 10:00:00');
 
 INSERT INTO order_items (order_id, item_type, food_item_id, craft_item_id, service_id, slot_id, unit_price, quantity, sub_total) VALUES
-  (1, 'food',    1,    NULL, NULL, NULL, 150, 2, 300),
-  (1, 'food',    3,    NULL, NULL, NULL, 120, 1, 120),
+  (1, 'food',    2,    NULL, NULL, NULL, 110, 2, 220),
+  (1, 'food',    3,    NULL, NULL, NULL, 160, 1, 160),
   (2, 'craft',   NULL, 1,    NULL, NULL, 200, 1, 200),
   (3, 'service', NULL, NULL, 1,    1,    400, 1, 400),
   (4, 'craft',   NULL, 3,    NULL, NULL,  60, 3, 180),
-  (5, 'food',    2,    NULL, NULL, NULL,  90, 1,  90),
-  (6, 'food',    3,    NULL, NULL, NULL, 120, 1, 120);
+  (5, 'food',    1,    NULL, NULL, NULL,  90, 1,  90),
+  (6, 'food',    5,    NULL, NULL, NULL, 140, 1, 140);
 
 INSERT INTO payment_transactions (order_id, user_id, amount, payment_method, payment_status) VALUES
-  (1, 5, 440, 'cash', 'success'),
+  (1, 5, 400, 'cash', 'success'),
   (2, 6, 220, 'card', 'success'),
   (3, 7, 400, 'cash', 'success'),
   (4, 5, 200, 'card', 'pending'),
-  (6, 6, 140, 'card', 'failed');
+  (6, 6, 160, 'card', 'failed');
 
 -- Matches service_providers.rating above (Mona 5.0, Salma 4.0).
 INSERT INTO reviews (order_id, customer_id, provider_id, rating, comment) VALUES
-  (1, 1, 1, 5, 'Best chocolate cake I have ever had!'),
+  (1, 1, 1, 5, 'The koshari tasted just like home!'),
   (3, 3, 3, 4, 'Very clean and on time, slightly late start.');
 
 INSERT INTO chat_conversations (customer_id, provider_id, last_message_at) VALUES
@@ -344,7 +383,7 @@ INSERT INTO chat_conversations (customer_id, provider_id, last_message_at) VALUE
   (3, 3, '2026-10-14 18:00:00');
 
 INSERT INTO chat_messages (conversation_id, sender_id, message_text, is_read, sent_at) VALUES
-  (1, 5, 'Hi! Can you make the cake eggless?',                 true,  '2026-10-09 20:00:00'),
+  (1, 5, 'Hi! Can you make the koshari less spicy?',           true,  '2026-10-09 20:00:00'),
   (1, 2, 'Yes of course, same price.',                          true,  '2026-10-09 20:05:00'),
   (2, 6, 'Is the tote bag available in green?',                 true,  '2026-10-19 11:00:00'),
   (2, 3, 'Yes, I will knit it in green for you.',               false, '2026-10-19 11:20:00'),

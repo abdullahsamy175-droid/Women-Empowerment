@@ -90,14 +90,6 @@
       "value": ""
     },
     {
-      "key": "demoFoodId",
-      "value": ""
-    },
-    {
-      "key": "demoCraftId",
-      "value": ""
-    },
-    {
       "key": "demoServiceId",
       "value": ""
     },
@@ -2385,10 +2377,10 @@
     },
     {
       "name": "11. Demo data (seeded accounts)",
-      "description": "Uses the demo accounts from database/women_platform.sql (or npm run seed). Mona sells food, crafts and a service, so one order can mix all three. Item ids are looked up, not hard-coded, and the order is cancelled at the end, so this folder can be run again and again.",
+      "description": "Uses the demo accounts from database/women_platform.sql (or npm run seed). Every provider sells her own line: Salma Home Services sells cleaning and ironing services (and breakfast breads), so Salma adds a free time and Sara books it. Item ids are looked up, not hard-coded, and the order is cancelled and the time removed at the end, so this folder can be run again and again.",
       "item": [
         {
-          "name": "Login Mona (provider)",
+          "name": "Login Salma (provider)",
           "event": [
             {
               "listen": "test",
@@ -2423,12 +2415,12 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"mona@example.com\",\n  \"password\": \"password123\"\n}"
+              "raw": "{\n  \"email\": \"salma@example.com\",\n  \"password\": \"password123\"\n}"
             }
           }
         },
         {
-          "name": "Mona's catalogue",
+          "name": "Salma's services",
           "event": [
             {
               "listen": "test",
@@ -2436,20 +2428,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "const p = pm.response.json();",
-                  "const inStock = (i) => i.stock_quantity === null || i.stock_quantity > 0;",
-                  "const food = p.foods.find((f) => f.is_available && inStock(f));",
-                  "const craft = p.crafts.find(inStock);",
                   "const service = p.services[0];",
-                  "pm.test('Mona sells food, a craft and a service', () => {",
-                  "  pm.expect(food, 'food').to.be.ok;",
-                  "  pm.expect(craft, 'craft (re-import the updated demo data)').to.be.ok;",
+                  "pm.test('Salma sells services and food, no handmade items', () => {",
                   "  pm.expect(service, 'service (re-import the updated demo data)').to.be.ok;",
+                  "  pm.expect(p.foods.length, 'foods').to.be.above(0);",
+                  "  pm.expect(p.crafts, 'crafts').to.have.length(0);",
                   "});",
-                  "pm.collectionVariables.set('demoFoodId', food.food_item_id);",
-                  "pm.collectionVariables.set('demoCraftId', craft.craft_item_id);",
                   "pm.collectionVariables.set('demoServiceId', service.service_id);",
-                  "// 1 food + 1 craft + the service's hours + 20 delivery",
-                  "pm.collectionVariables.set('demoExpectedTotal', food.price + craft.price + service.hourly_rate * service.hours_needed + 20);"
+                  "// the service's hours at its hourly rate; services have no delivery fee",
+                  "pm.collectionVariables.set('demoExpectedTotal', service.hourly_rate * service.hours_needed);"
                 ]
               }
             }
@@ -2471,7 +2458,7 @@
           }
         },
         {
-          "name": "Mona adds a free slot",
+          "name": "Salma adds a free time slot",
           "event": [
             {
               "listen": "test",
@@ -2552,7 +2539,7 @@
           }
         },
         {
-          "name": "Sara orders food + craft + service from Mona",
+          "name": "Sara books a service from Salma",
           "event": [
             {
               "listen": "test",
@@ -2562,8 +2549,8 @@
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
                   "const order = pm.response.json();",
                   "pm.collectionVariables.set('demoOrderId', order.order_id);",
-                  "pm.test('3 lines in one order', () => pm.expect(order.items).to.have.length(3));",
-                  "pm.test('total = food + craft + service + 20 delivery', () =>",
+                  "pm.test('1 line in the order', () => pm.expect(order.items).to.have.length(1));",
+                  "pm.test('total = hourly rate x hours, no delivery fee', () =>",
                   "  pm.expect(order.total_amount).to.eql(Number(pm.collectionVariables.get('demoExpectedTotal'))));"
                 ]
               }
@@ -2593,7 +2580,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"items\": [\n    {\n      \"item_type\": \"food\",\n      \"item_id\": \"{{demoFoodId}}\",\n      \"quantity\": 1\n    },\n    {\n      \"item_type\": \"craft\",\n      \"item_id\": \"{{demoCraftId}}\",\n      \"quantity\": 1\n    },\n    {\n      \"item_type\": \"service\",\n      \"item_id\": \"{{demoServiceId}}\",\n      \"slot_id\": \"{{demoSlotId}}\"\n    }\n  ]\n}"
+              "raw": "{\n  \"items\": [\n    {\n      \"item_type\": \"service\",\n      \"item_id\": \"{{demoServiceId}}\",\n      \"slot_id\": \"{{demoSlotId}}\"\n    }\n  ]\n}"
             }
           }
         },
@@ -2642,7 +2629,7 @@
           }
         },
         {
-          "name": "Mona removes the slot",
+          "name": "Salma removes the slot",
           "event": [
             {
               "listen": "test",

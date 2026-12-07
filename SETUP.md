@@ -105,11 +105,14 @@ All passwords: **`password123`**
 | Email | Role | Notes |
 |---|---|---|
 | `sara@example.com` | Customer | Also `omar@`, `laila@`, `karim@example.com` |
-| `mona@example.com` | Provider — Mona's Kitchen | Verified, sells food, a craft and a service |
-| `hoda@example.com` | Provider — Hoda Handmade | Verified, sells crafts |
-| `salma@example.com` | Provider — Salma Home Services | Verified, sells cleaning services |
-| `nour@example.com` | Provider — Nour Sweets | **Pending**: waiting for an admin |
+| `mona@example.com` | Provider — Mona's Kitchen | Verified, sells home-cooked meals and cooking services (lessons, party cooking) |
+| `hoda@example.com` | Provider — Hoda Handmade | Verified, sells handmade crochet, knitting and beadwork, plus homemade jams and pickles |
+| `salma@example.com` | Provider — Salma Home Services | Verified, sells cleaning and ironing services, plus feteer and breakfast breads |
+| `nour@example.com` | Provider — Nour Sweets | **Pending**: no products yet. She adds her own (food only) after an admin accepts her |
 | `admin@example.com` | Admin | Verifies providers |
+
+Every product belongs to one store only, so no two stores offer the same product. Product photos are stored in
+`client/public/images` (credits for the downloaded ones in `client/public/images/CREDITS.md`).
 
 ---
 
