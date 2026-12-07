@@ -1,7 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "backend", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
-    { "name": "frontend", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "client"], "port": 5173 }
+    { "name": "backend", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 4000, "autoPort": false, "env": { "PORT": "4000" } },
+    { "name": "frontend", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "client"], "port": 5173, "env": { "API_URL": "http://localhost:4000" } }
   ]
 }

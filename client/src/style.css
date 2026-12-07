@@ -385,6 +385,11 @@ a.btn.sm { padding: 6px 14px; font-size: 13px; }
 .banner .banner-actions .btn:not(.ghost) { background: var(--ink); color: #fff; }
 .banner .banner-actions .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
 
+/* ---------- browse filters ---------- */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -12px 0 24px; }
+.filters select { width: auto; }
+.filters input { width: 150px; }
+
 /* ---------- home & footer ---------- */
 #root { min-height: 100vh; display: flex; flex-direction: column; }
 .shell { width: 100%; flex: 1; }
