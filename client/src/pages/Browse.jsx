@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { KINDS } from '../kinds.js';
 import ItemCard from '../components/ItemCard.jsx';
 import Empty from '../components/Empty.jsx';
+import PageHead from '../components/PageHead.jsx';
 import Banner from '../components/Banner.jsx';
 import { CardSkeletons } from '../components/Skeleton.jsx';
 
 export default function Browse({ user, cart }) {
-  const [kind, setKind] = useState('food');
+  const [params] = useSearchParams();
+  const [kind, setKind] = useState(() => (KINDS[params.get('kind')] ? params.get('kind') : 'food'));
   const [q, setQ] = useState('');
   const [items, setItems] = useState(null); // null = loading
   const [msg, setMsg] = useState(null);
@@ -46,13 +48,7 @@ export default function Browse({ user, cart }) {
 
   return (
     <>
-      <section className="hero">
-        <div>
-          <p className="eyebrow">Made at home, sold direct</p>
-          <h1>Order from the women who make it.</h1>
-        </div>
-        <p className="lede">Every listing comes from a verified home-based provider. Pick a category, search, and order in one tap.</p>
-      </section>
+      <PageHead eyebrow="Market" title="Browse" />
 
       <div className="toolbar">
         <div className="segmented" role="tablist">

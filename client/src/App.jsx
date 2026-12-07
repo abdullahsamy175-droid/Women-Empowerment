@@ -4,6 +4,8 @@ import { api } from './api.js';
 import { useCart } from './cart.js';
 import Header from './components/Header.jsx';
 import Empty from './components/Empty.jsx';
+import Footer from './components/Footer.jsx';
+import Home from './pages/Home.jsx';
 import Browse from './pages/Browse.jsx';
 import Login from './pages/Login.jsx';
 import Cart from './pages/Cart.jsx';
@@ -51,7 +53,8 @@ export default function App() {
       <Header user={user} cartCount={shopper ? cart.count : null} onLogout={logout} />
       <main className="shell" key={location.pathname}>
         <Routes>
-          <Route path="/" element={<Browse user={user} cart={cart} />} />
+          <Route path="/" element={<Home user={user} />} />
+          <Route path="/browse" element={<Browse user={user} cart={cart} />} />
           <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login onDone={setUser} />} />
           <Route path="/cart" element={shopper ? <Cart user={user} cart={cart} /> : <Navigate to="/" replace />} />
           <Route path="/orders" element={guard(<Orders user={user} />)} />
@@ -64,6 +67,7 @@ export default function App() {
           <Route path="*" element={<Empty title="Page not found">That link doesn't go anywhere. Use the menu above.</Empty>} />
         </Routes>
       </main>
+      <Footer user={user} />
     </>
   );
 }

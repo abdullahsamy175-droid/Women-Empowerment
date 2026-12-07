@@ -1,7 +1,7 @@
 import { Link, NavLink } from 'react-router-dom';
 
 export default function Header({ user, cartCount, onLogout }) {
-  const tabs = [['/', 'Browse']];
+  const tabs = [['/', 'Home'], ['/browse', 'Browse']];
   if (user) tabs.push(['/orders', 'Orders']);
   if (user?.user_type === 'provider') tabs.push(['/listings', 'My shop'], ['/documents', 'Documents']);
   if (user?.user_type === 'admin') tabs.push(['/admin', 'Verify']);
@@ -9,7 +9,7 @@ export default function Header({ user, cartCount, onLogout }) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <Link className="brand" to="/">Bayt<span>.</span></Link>
+        <Link className="brand" to="/">Herfa<span>.</span></Link>
         <nav className="tabs">
           {tabs.map(([to, label]) => (
             <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>

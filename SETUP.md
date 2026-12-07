@@ -1,4 +1,4 @@
-# Bayt — Setup and User Guide
+# Herfa — Setup and User Guide
 
 How to install the Women Empowerment Platform on a Windows laptop with XAMPP, run it, and use it as a
 customer, a provider and an admin.

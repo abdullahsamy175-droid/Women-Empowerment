@@ -6,8 +6,8 @@ import Empty from '../components/Empty.jsx';
 import Field from '../components/Field.jsx';
 import SlotPicker from '../components/SlotPicker.jsx';
 import AddressPicker from '../components/AddressPicker.jsx';
+import { DELIVERY_FEE } from '../kinds.js';
 
-const DELIVERY_FEE = 20; // same flat fee as order.model.js; the backend's total is the one that counts
 const money = (n) => `${n.toFixed(2)} EGP`;
 
 // Cart → choose times and address → place order → order page.
@@ -47,7 +47,7 @@ export default function Cart({ user, cart }) {
     return (
       <>
         <PageHead eyebrow="Cart" title="Your cart" />
-        <Empty title="Your cart is empty">Add food, crafts or a home service from the <Link to="/">market</Link>, then come back here to check out.</Empty>
+        <Empty title="Your cart is empty">Add food, crafts or a home service from the <Link to="/browse">market</Link>, then come back here to check out.</Empty>
       </>
     );
   }
