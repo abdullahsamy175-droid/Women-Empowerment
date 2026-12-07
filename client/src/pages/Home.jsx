@@ -31,6 +31,17 @@ const FAQ = [
   ['How do I book a service?', 'Add it to your cart and pick one of the provider’s free time slots at checkout.'],
 ];
 
+const Arrow = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+const Check = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7" />
+  </svg>
+);
+
 function Steps({ steps }) {
   return (
     <ol className="cats how">
@@ -53,15 +64,28 @@ export default function Home({ user }) {
   return (
     <>
       <section className="hero">
-        <img src="/images/hero.webp" alt="A woman working on her laptop at her kitchen table" width="736" height="414" />
         <div className="hero-copy">
           <p className="eyebrow">Made at home, sold direct</p>
-          <h1>Order from the women who make it.</h1>
+          <h1>Order from the women who <em>make it.</em></h1>
           <p className="lede">Every listing comes from a verified home-based provider. Pick a category, search, and order straight from the maker.</p>
           <div className="hero-actions">
-            <Link className="btn" to="/browse">Browse the market</Link>
+            <Link className="btn" to="/browse">Browse the market <Arrow /></Link>
             {!user && <Link className="btn ghost" to="/login">Start selling</Link>}
           </div>
+          <ul className="hero-points">
+            <li><Check /> Verified providers</li>
+            <li><Check /> Food, crafts and home services</li>
+            <li><Check /> {DELIVERY_FEE} EGP delivery, none on services</li>
+          </ul>
+        </div>
+        <div className="hero-media">
+          <img src="/images/hero.webp" alt="A woman working on her laptop at her kitchen table" width="736" height="414" />
+          <p className="hero-chip">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" />
+            </svg>
+            <span>Checked by an admin<small>before a provider can sell</small></span>
+          </p>
         </div>
       </section>
 
@@ -69,10 +93,10 @@ export default function Home({ user }) {
         <h2>Shop by category</h2>
         <div className="cats">
           {Object.entries(CATEGORIES).map(([kind, [img, text]]) => (
-            <Link key={kind} className="item" to={`/browse?kind=${kind}`}>
-              <img src={`/images/${img}.webp`} alt="" />
+            <Link key={kind} className="item cat-tile" to={`/browse?kind=${kind}`}>
+              <img src={`/images/${img}.webp`} alt="" loading="lazy" />
               <div className="item-body">
-                <h3>{KINDS[kind].label}</h3>
+                <h3>{KINDS[kind].label} <Arrow /></h3>
                 <p className="desc">{text}</p>
               </div>
             </Link>
@@ -97,7 +121,7 @@ export default function Home({ user }) {
         <Steps steps={STEPS} />
       </section>
 
-      <section className="home-section">
+      <section className="home-section sell-band">
         <h2>Sell from home</h2>
         <Steps steps={SELLER_STEPS} />
         {!user && <p><Link className="btn" to="/login">Open your store</Link></p>}
