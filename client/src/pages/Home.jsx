@@ -58,8 +58,10 @@ function Steps({ steps }) {
 
 export default function Home({ user }) {
   const [crafts, setCrafts] = useState([]);
+  // Providers have no Browse page, so the shopping sections (which link into it) are left out for them.
+  const shopper = user?.user_type !== 'provider';
   // The section is extra: if the request fails or nothing is listed, it just isn't shown.
-  useEffect(() => { api(KINDS.craft.path).then((items) => setCrafts(items.slice(0, 3))).catch(() => {}); }, []);
+  useEffect(() => { if (shopper) api(KINDS.craft.path).then((items) => setCrafts(items.slice(0, 3))).catch(() => {}); }, [shopper]);
 
   return (
     <>
@@ -69,7 +71,9 @@ export default function Home({ user }) {
           <h1>Order from the women who <em>make it.</em></h1>
           <p className="lede">Every listing comes from a verified home-based provider. Pick a category, search, and order straight from the maker.</p>
           <div className="hero-actions">
-            <Link className="btn" to="/browse">Browse the market <Arrow /></Link>
+            {shopper
+              ? <Link className="btn" to="/browse">Browse the market <Arrow /></Link>
+              : <Link className="btn" to="/listings">Open my shop <Arrow /></Link>}
             {!user && <Link className="btn ghost" to="/login">Start selling</Link>}
           </div>
           <ul className="hero-points">
@@ -89,7 +93,7 @@ export default function Home({ user }) {
         </div>
       </section>
 
-      <section className="home-section">
+      {shopper && <section className="home-section">
         <h2>Shop by category</h2>
         <div className="cats">
           {Object.entries(CATEGORIES).map(([kind, [img, text]]) => (
@@ -102,9 +106,9 @@ export default function Home({ user }) {
             </Link>
           ))}
         </div>
-      </section>
+      </section>}
 
-      {crafts.length > 0 && (
+      {shopper && crafts.length > 0 && (
         <section className="home-section">
           <div className="section-head">
             <h2>Handmade picks</h2>

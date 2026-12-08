@@ -10,7 +10,7 @@ export default function Footer({ user }) {
         </div>
         <nav aria-label="Footer">
           <Link to="/">Home</Link>
-          <Link to="/browse">Browse</Link>
+          {user?.user_type === 'provider' ? <Link to="/listings">My shop</Link> : <Link to="/browse">Browse</Link>}
           {user ? <Link to="/orders">Orders</Link> : <Link to="/login">Log in</Link>}
         </nav>
         <small>© {new Date().getFullYear()} Herfa</small>

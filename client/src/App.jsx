@@ -54,7 +54,7 @@ export default function App() {
       <main className="shell" key={location.pathname}>
         <Routes>
           <Route path="/" element={<Home user={user} />} />
-          <Route path="/browse" element={<Browse user={user} cart={cart} />} />
+          <Route path="/browse" element={user?.user_type === 'provider' ? <Navigate to="/listings" replace /> : <Browse user={user} cart={cart} />} />
           <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login onDone={setUser} />} />
           <Route path="/cart" element={shopper ? <Cart user={user} cart={cart} /> : <Navigate to="/" replace />} />
           <Route path="/orders" element={guard(<Orders user={user} />)} />

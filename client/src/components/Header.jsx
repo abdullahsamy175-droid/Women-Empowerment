@@ -1,7 +1,9 @@
 import { Link, NavLink } from 'react-router-dom';
 
 export default function Header({ user, cartCount, onLogout }) {
-  const tabs = [['/', 'Home'], ['/browse', 'Browse']];
+  const provider = user?.user_type === 'provider';
+  const tabs = [['/', 'Home']];
+  if (!provider) tabs.push(['/browse', 'Browse']); // providers manage their own shop; they don't shop the market
   if (user) tabs.push(['/orders', 'Orders']);
   if (user?.user_type === 'provider') tabs.push(['/listings', 'My shop'], ['/documents', 'Documents']);
   if (user?.user_type === 'admin') tabs.push(['/admin', 'Verify']);
