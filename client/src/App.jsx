@@ -48,26 +48,31 @@ export default function App() {
   // Guests can fill a cart; they log in at checkout.
   const shopper = !user || user.user_type === 'customer';
 
+  // Admins only use the dashboard: the shop pages send them there.
+  const admin = user?.user_type === 'admin';
+  const notAdmin = (page) => (admin ? <Navigate to="/admin" replace /> : page);
+
   return (
     <>
       <Header user={user} cartCount={shopper ? cart.count : null} onLogout={logout} />
-      <main className="shell" key={location.pathname}>
+      {/* The dashboard keeps its data while the admin moves between its sections. */}
+      <main className={admin ? 'shell admin-shell' : 'shell'} key={admin ? 'admin' : location.pathname}>
         <Routes>
-          <Route path="/" element={<Home user={user} />} />
-          <Route path="/browse" element={user?.user_type === 'provider' ? <Navigate to="/listings" replace /> : <Browse user={user} cart={cart} />} />
+          <Route path="/" element={notAdmin(<Home user={user} />)} />
+          <Route path="/browse" element={user?.user_type === 'provider' ? <Navigate to="/listings" replace /> : notAdmin(<Browse user={user} cart={cart} />)} />
           <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login onDone={setUser} />} />
           <Route path="/cart" element={shopper ? <Cart user={user} cart={cart} /> : <Navigate to="/" replace />} />
-          <Route path="/orders" element={guard(<Orders user={user} />)} />
-          <Route path="/orders/:id" element={guard(<OrderDetail user={user} />)} />
+          <Route path="/orders" element={guard(notAdmin(<Orders user={user} />))} />
+          <Route path="/orders/:id" element={guard(notAdmin(<OrderDetail user={user} />))} />
           <Route path="/sell" element={guard(<Sell user={user} />, 'provider')} />
           <Route path="/listings" element={guard(<Listings user={user} />, 'provider')} />
           <Route path="/listings/services/:id/slots" element={guard(<Slots user={user} />, 'provider')} />
           <Route path="/documents" element={guard(<Documents user={user} />, 'provider')} />
-          <Route path="/admin" element={guard(<Admin />, 'admin')} />
+          <Route path="/admin/*" element={guard(<Admin />, 'admin')} />
           <Route path="*" element={<Empty title="Page not found">That link doesn't go anywhere. Use the menu above.</Empty>} />
         </Routes>
       </main>
-      <Footer user={user} />
+      {!admin && <Footer user={user} />}
     </>
   );
 }

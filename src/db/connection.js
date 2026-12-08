@@ -30,12 +30,17 @@ async function runFile(name) {
   }
 }
 
-// Creates tables, and adds image_url to databases made before that column existed.
+// Creates tables, and brings databases made by older versions up to date.
 async function init() {
   await runFile('schema.sql');
   for (const t of ['food_items', 'craft_items', 'domestic_services']) {
     const [col] = await pool.query(`SHOW COLUMNS FROM ${t} LIKE 'image_url'`);
     if (!col.length) await pool.query(`ALTER TABLE ${t} ADD COLUMN image_url VARCHAR(255)`);
+  }
+  // Databases made before admins could suspend a provider.
+  const [[status]] = await pool.query("SHOW COLUMNS FROM service_providers LIKE 'verification_status'");
+  if (!status.Type.includes('suspended')) {
+    await pool.query("ALTER TABLE service_providers MODIFY verification_status ENUM('pending', 'accepted', 'rejected', 'suspended') NOT NULL DEFAULT 'pending'");
   }
 }
 

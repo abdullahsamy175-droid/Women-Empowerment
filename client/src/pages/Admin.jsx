@@ -1,75 +1,90 @@
 import { useEffect, useState } from 'react';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
-import { DOC_TYPES } from '../docTypes.js';
-import PageHead from '../components/PageHead.jsx';
-import Empty from '../components/Empty.jsx';
 import Banner from '../components/Banner.jsx';
-import ConfirmButton from '../components/ConfirmButton.jsx';
+import Empty from '../components/Empty.jsx';
 import { RowSkeletons } from '../components/Skeleton.jsx';
+import { RANGES } from './admin/shared.jsx';
+import Overview from './admin/Overview.jsx';
+import Orders from './admin/Orders.jsx';
+import Providers from './admin/Providers.jsx';
+import ProviderProfile from './admin/ProviderProfile.jsx';
+import Customers from './admin/Customers.jsx';
+import CustomerProfile from './admin/CustomerProfile.jsx';
+import Finance from './admin/Finance.jsx';
 
-// Pending providers with the documents they uploaded, so the admin can check them before accepting.
+const icon = (d) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+const MENU = [
+  ['/admin', 'Overview', icon(<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>)],
+  ['/admin/orders', 'Orders', icon(<><path d="M6 7h12l-1 13H7L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" /></>)],
+  ['/admin/providers', 'Providers', icon(<><path d="M3 9l1.5-5h15L21 9" /><path d="M4 9v11h16V9" /><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" /></>)],
+  ['/admin/customers', 'Customers', icon(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></>)],
+  ['/admin/finance', 'Finance', icon(<><path d="M12 3v18" /><path d="M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.7 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3" /></>)],
+];
+const TITLES = { '': 'Overview', orders: 'Orders', providers: 'Providers', customers: 'Customers', finance: 'Finance' };
+
+// Admin dashboard: a side menu and one section at a time. The data loads once and is shared by every section.
 export default function Admin() {
-  const [providers, setProviders] = useState(null);
-  const [open, setOpen] = useState(null);
+  const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [range, setRange] = useState('all');
+  const { pathname } = useLocation();
+  const section = pathname.split('/')[2] ?? '';
+  const isProfile = pathname.split('/').length > 3;
 
-  const load = () => api('/users?user_type=provider&verification_status=pending')
-    .then((list) => Promise.all(list.map((p) =>
-      api(`/documents?provider_id=${p.provider_id}`).then((docs) => ({ ...p, docs })).catch(() => ({ ...p, docs: [] })))))
-    .then(setProviders)
-    .catch((e) => { setProviders([]); setError(e.message); });
+  const load = () => api('/admin/dashboard').then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [pathname]);
 
-  async function verify(p, verification_status) {
-    try { await api(`/providers/${p.provider_id}/verification`, { method: 'PATCH', body: { verification_status } }); load(); }
-    catch (e) { setError(e.message); }
-  }
+  const waiting = data?.providers.filter((p) => p.verification_status === 'pending').length ?? 0;
+  const ctx = { data, range, reload: load, setError };
 
   return (
-    <>
-      <PageHead eyebrow="Admin" title="Providers waiting">Open each provider's documents, check them, then accept or reject.</PageHead>
-      <Banner msg={error && { error: true, text: error }} onClose={() => setError('')} />
-      {providers === null ? <RowSkeletons count={2} /> : providers.length ? (
-        <div className="rows">
-          {providers.map((p, i) => (
-            <div key={p.provider_id} style={{ '--i': i }} className="listing">
-              <div className="row admin-row">
-                <span className="avatar">{p.store_name?.[0]}</span>
-                <div className="row-main"><strong>{p.store_name}</strong><small className="muted">{p.full_name} · {p.email}</small></div>
-                <button className="btn ghost sm" onClick={() => setOpen(open === p.provider_id ? null : p.provider_id)}>
-                  {p.docs.length ? `Documents (${p.docs.length})` : 'No documents'}
-                </button>
-                <div className="row-actions">
-                  {p.docs.length
-                    ? <button className="btn sm" onClick={() => verify(p, 'accepted')}>Accept</button>
-                    : <ConfirmButton className="btn sm" question="No documents. Accept anyway?" yes="Accept" onConfirm={() => verify(p, 'accepted')}>Accept</ConfirmButton>}
-                  <button className="btn ghost sm" onClick={() => verify(p, 'rejected')}>Reject</button>
-                </div>
-              </div>
-              {open === p.provider_id && (
-                <div className="edit-panel">
-                  {p.docs.length ? (
-                    <div className="doc-grid">
-                      {p.docs.map((d) => (
-                        <a key={d.document_id} className="doc-tile" href={d.file_url} target="_blank" rel="noreferrer">
-                          {/\.(jpe?g|png|webp)$/i.test(d.file_url)
-                            // Not previewable (PDF, broken link): the tile just opens the file.
-                            ? <img src={d.file_url} alt={DOC_TYPES[d.document_type]} onError={(e) => e.currentTarget.replaceWith(Object.assign(document.createElement('div'), { className: 'doc-file', textContent: 'Open file' }))} />
-                            : <div className="doc-file">Open file</div>}
-                          <span>{DOC_TYPES[d.document_type] ?? d.document_type}</span>
-                        </a>
-                      ))}
-                    </div>
-                  ) : <p className="muted" style={{ margin: 0 }}>This provider hasn't uploaded any documents yet.</p>}
-                  {p.national_id && <p className="muted" style={{ margin: '12px 0 0' }}>National ID number: <span className="mono">{p.national_id}</span></p>}
-                </div>
-              )}
-            </div>
+    <div className="admin">
+      <aside className="admin-side">
+        <nav aria-label="Dashboard">
+          {MENU.map(([to, label, svg]) => (
+            <NavLink key={to} to={to} end={to === '/admin'} className={({ isActive }) => `side-link${isActive ? ' on' : ''}`}>
+              {svg}<span>{label}</span>
+              {label === 'Providers' && waiting > 0 && <span className="badge" aria-label={`${waiting} waiting`}>{waiting}</span>}
+            </NavLink>
           ))}
-        </div>
-      ) : (
-        <Empty title="All caught up">No providers are waiting for verification.</Empty>
-      )}
-    </>
+        </nav>
+        {data && <p className="side-note">Commission: <b>{Math.round(data.commission_rate * 1000) / 10}%</b> of each completed order</p>}
+      </aside>
+
+      <div className="admin-main">
+        {!isProfile && (
+          <div className="admin-head">
+            <div>
+              <p className="eyebrow">Admin dashboard</p>
+              <h1>{TITLES[section] ?? 'Dashboard'}</h1>
+            </div>
+            {['', 'orders', 'finance', 'providers', 'customers'].includes(section) && (
+              <label className="range">
+                <span className="sr-only">Date range</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+                <select value={range} onChange={(e) => setRange(e.target.value)}>
+                  {RANGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
+        <Banner msg={error && { error: true, text: error }} onClose={() => setError('')} />
+        {!data ? <RowSkeletons count={4} /> : (
+          <Routes>
+            <Route index element={<Overview {...ctx} />} />
+            <Route path="orders" element={<Orders {...ctx} />} />
+            <Route path="providers" element={<Providers {...ctx} />} />
+            <Route path="providers/:id" element={<ProviderProfile {...ctx} />} />
+            <Route path="customers" element={<Customers {...ctx} />} />
+            <Route path="customers/:id" element={<CustomerProfile {...ctx} />} />
+            <Route path="finance" element={<Finance {...ctx} />} />
+            <Route path="*" element={<Empty title="Page not found">Pick a section from the menu.</Empty>} />
+          </Routes>
+        )}
+      </div>
+    </div>
   );
 }

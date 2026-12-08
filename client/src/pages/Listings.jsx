@@ -51,8 +51,10 @@ export default function Listings({ user }) {
   if (user.verification_status !== 'accepted') {
     return (
       <>
-        <PageHead eyebrow="My shop" title="Waiting for verification" />
-        <Empty title={`Status: ${user.verification_status}`}>You can list items once an admin accepts you. <Link to="/documents">Upload your documents</Link>.</Empty>
+        <PageHead eyebrow="My shop" title={user.verification_status === 'suspended' ? 'Shop suspended' : 'Waiting for verification'} />
+        {user.verification_status === 'suspended'
+          ? <Empty title="Your shop is suspended">An admin has paused your shop, so customers can't see your items. You can still finish your open <Link to="/orders">orders</Link>.</Empty>
+          : <Empty title={`Status: ${user.verification_status}`}>You can list items once an admin accepts you. <Link to="/documents">Upload your documents</Link>.</Empty>}
       </>
     );
   }

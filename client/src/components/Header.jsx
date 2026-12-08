@@ -2,16 +2,17 @@ import { Link, NavLink } from 'react-router-dom';
 
 export default function Header({ user, cartCount, onLogout }) {
   const provider = user?.user_type === 'provider';
-  const tabs = [['/', 'Home']];
-  if (!provider) tabs.push(['/browse', 'Browse']); // providers manage their own shop; they don't shop the market
-  if (user) tabs.push(['/orders', 'Orders']);
-  if (user?.user_type === 'provider') tabs.push(['/listings', 'My shop'], ['/documents', 'Documents']);
-  if (user?.user_type === 'admin') tabs.push(['/admin', 'Verify']);
+  const admin = user?.user_type === 'admin';
+  // Admins only have the dashboard, which has its own side menu.
+  const tabs = admin ? [] : [['/', 'Home']];
+  if (!provider && !admin) tabs.push(['/browse', 'Browse']); // providers manage their own shop; they don't shop the market
+  if (user && !admin) tabs.push(['/orders', 'Orders']);
+  if (provider) tabs.push(['/listings', 'My shop'], ['/documents', 'Documents']);
 
   return (
-    <header className="topbar">
+    <header className={admin ? 'topbar admin-topbar' : 'topbar'}>
       <div className="topbar-inner">
-        <Link className="brand" to="/">Herfa<span>.</span></Link>
+        <Link className="brand" to={admin ? '/admin' : '/'}>Herfa<span>.</span>{admin && <small className="brand-tag">Admin</small>}</Link>
         <nav className="tabs">
           {tabs.map(([to, label]) => (
             <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>

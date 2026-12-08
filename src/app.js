@@ -25,6 +25,7 @@ app.use('/api/orders', require('./modules/order/order.routes'));
 app.use('/api/payments', require('./modules/payment/payment.routes'));
 app.use('/api/reviews', require('./modules/review/review.routes'));
 app.use('/api/conversations', require('./modules/chat/chat.routes'));
+app.use('/api/admin', require('./modules/admin/admin.routes'));
 
 app.use(notFound);
 app.use(errorHandler);

@@ -63,6 +63,7 @@ PORT=3000
 DATABASE_URL=mysql://root:@localhost:3306/women_platform
 JWT_SECRET=change-me-to-a-long-random-string
 ADMIN_SECRET=dev-admin-secret
+COMMISSION_RATE=0.10
 ```
 
 If your MySQL `root` user has a password, put it after `root:` → `mysql://root:YOURPASSWORD@localhost:3306/women_platform`.
@@ -109,7 +110,7 @@ All passwords: **`password123`**
 | `hoda@example.com` | Provider — Hoda Handmade | Verified, sells handmade crochet, knitting and beadwork, plus homemade jams and pickles |
 | `salma@example.com` | Provider — Salma Home Services | Verified, sells cleaning and ironing services, plus feteer and breakfast breads |
 | `nour@example.com` | Provider — Nour Sweets | **Pending**: no products yet. She adds her own (food only) after an admin accepts her |
-| `admin@example.com` | Admin | Verifies providers |
+| `admin@example.com` | Admin | Dashboard: orders, sales and profit, providers (accept, suspend, delete) and customers |
 
 Every product belongs to one store only, so no two stores offer the same product. Product photos are stored in
 `client/public/images` (credits for the downloaded ones in `client/public/images/CREDITS.md`).
@@ -156,13 +157,39 @@ You can fill a cart without logging in — you'll be asked to log in at checkout
 
 ### Admin (admin@example.com)
 
-- **Verify** — providers waiting for approval.
-  - Click **Documents (n)** to see what each one uploaded, plus her national ID number.
-  - **Accept** to let her sell, or **Reject**. Accepting someone with no documents asks you to confirm first.
-- After you accept a provider, her **My shop** unlocks the next time she opens a page.
+The admin only uses the **dashboard**: logging in opens it, and Home, Browse and Orders are not shown. The menu on the
+left has five sections. The **date range** at the top right (all time, last 7 / 30 / 90 days, this year) changes the
+numbers in every section.
 
-**Try the whole flow:** log in as `nour@` → Documents → upload a photo → log out → log in as `admin@` → Verify →
-open Nour's documents → Accept → log in as `nour@` → My shop → Add listing.
+- **Overview** — total sales, **your profit** (commission), what providers earned, and the value of orders still
+  open; then orders, customers, providers and how many are waiting for approval. Below: sales per day split into
+  provider earnings and your commission (hover a bar), orders by status, top providers, providers waiting for
+  approval, and the latest orders.
+- **Orders** — every order with provider, customer, status, payment, total and your commission on it. Filter by
+  status or provider, or search by order number, provider or customer.
+- **Providers** — all providers with their status (Waiting, Active, Suspended, Rejected), items, orders, sales, what
+  they earned and what you earned from them. Click one to open her **profile**:
+  - her contact details, national ID number and verification documents;
+  - every item in her shop with price, stock and how many were sold, and all her orders;
+  - **Accept** or **Reject** (waiting providers; accepting someone with no documents asks you to confirm),
+    **Suspend** (an active shop disappears from the market and can't take new orders or add items; she can still
+    finish open orders), **Reactivate**, and **Delete** (removes her account, items and orders for good; it asks
+    first).
+- **Customers** — all customers with phone, city, number of orders, how much they spent and their last order. Click
+  one to see her or his orders.
+- **Finance** — total sales, your profit, provider earnings and what is still to come; how the money splits between
+  providers and you; payments (paid, unpaid, failed); money lost to cancellations; sales per day; and a table per
+  provider with sales, delivery fees, what she earns and your commission.
+
+**How the profit is worked out:** you keep a commission of **10 %** of each **completed** order's price (the
+delivery fee is not included and goes to the provider). The provider earns the rest. Change the rate with
+`COMMISSION_RATE` in `.env` (e.g. `COMMISSION_RATE=0.15` for 15 %) and restart the backend. The rate applies to all
+orders, past ones included.
+
+After you accept or reactivate a provider, her **My shop** unlocks the next time she opens a page.
+
+**Try the whole flow:** log in as `nour@` → Documents → upload a photo → log out → log in as `admin@` → Providers →
+Waiting → Nour Sweets → check her documents → Accept → log in as `nour@` → My shop → Add listing.
 
 ---
 

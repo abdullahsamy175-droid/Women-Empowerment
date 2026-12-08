@@ -10,10 +10,12 @@ export default function Sell({ user }) {
   if (user.verification_status !== 'accepted') {
     return (
       <>
-        <PageHead eyebrow="Sell" title="Waiting for verification" />
-        <Empty title={`Status: ${user.verification_status}`}>
-          An admin has to accept your documents before you can list items. <Link to="/documents">Upload your documents</Link>.
-        </Empty>
+        <PageHead eyebrow="Sell" title={user.verification_status === 'suspended' ? 'Shop suspended' : 'Waiting for verification'} />
+        {user.verification_status === 'suspended'
+          ? <Empty title="Your shop is suspended">An admin has paused your shop, so you can't add new items until it is reactivated.</Empty>
+          : <Empty title={`Status: ${user.verification_status}`}>
+              An admin has to accept your documents before you can list items. <Link to="/documents">Upload your documents</Link>.
+            </Empty>}
       </>
     );
   }

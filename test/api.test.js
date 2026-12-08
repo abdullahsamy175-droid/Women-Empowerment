@@ -156,6 +156,30 @@ test('full flow: register → verify → sell → order → pay → review → c
   assert.equal((await ok(200, call('GET', `/providers/${prov.user.provider_id}`))).rating, 5);
   assert.equal((await ok(200, call('GET', `/reviews?provider_id=${prov.user.provider_id}`))).length, 1);
 
+  // Admin dashboard
+  await ok(403, call('GET', '/admin/dashboard', null, C));
+  await ok(403, call('GET', '/admin/dashboard', null, P));
+  const dash = await ok(200, call('GET', '/admin/dashboard', null, A));
+  assert.equal(dash.commission_rate, 0.1);
+  assert.equal(dash.orders.length, 2);
+  const done = dash.orders.find((o) => o.order_id === order.order_id);
+  assert.equal(done.status, 'completed');
+  assert.equal(done.payment_status, 'success');
+  assert.equal(done.sub_total_amount, 601); // commission is worked out from this: 10% = 60.1
+  assert.equal(dash.providers[0].store_name, "Mona's Kitchen");
+  assert.equal(dash.customers[0].email, 'sara@x.com');
+  assert.equal(dash.items.find((i) => i.kind === 'food' && i.item_id === cake.food_item_id).sold, 2); // the cancelled order doesn't count
+
+  // Suspending hides the shop's items and stops new orders and listings; reactivating brings them back
+  const provId = prov.user.provider_id;
+  await ok(400, call('PATCH', `/providers/${provId}/verification`, { verification_status: 'banned' }, A));
+  await ok(200, call('PATCH', `/providers/${provId}/verification`, { verification_status: 'suspended' }, A));
+  assert.equal((await ok(200, call('GET', `/foods?provider_id=${provId}`))).length, 0);
+  await ok(404, call('POST', '/orders', { items: [{ item_type: 'food', item_id: cake.food_item_id }] }, C)); // "not available"
+  await ok(403, call('POST', '/foods', { title: 'Tart', price: 50 }, P));
+  await ok(200, call('PATCH', `/providers/${provId}/verification`, { verification_status: 'accepted' }, A));
+  assert.equal((await ok(200, call('GET', `/foods?provider_id=${provId}`))).length, 1);
+
   // Chat
   const conv = await ok(201, call('POST', '/conversations', { provider_id: prov.user.provider_id }, C));
   assert.equal((await ok(201, call('POST', '/conversations', { provider_id: prov.user.provider_id }, C))).conversation_id, conv.conversation_id);
@@ -171,6 +195,14 @@ test('full flow: register → verify → sell → order → pay → review → c
   await ok(404, call('GET', '/foods/not-an-id')); // MySQL finds no row for a non-number id
   await ok(204, call('DELETE', `/foods/${cake.food_item_id}`, null, P));
   assert.equal((await ok(200, call('GET', `/orders/${order.order_id}`, null, C))).items.length, 2); // history survives
+  // Admin deletes a provider's whole account
+  const extra = await ok(201, call('POST', '/auth/register', { full_name: 'Dina', email: 'dina@x.com', password: 'secret1', user_type: 'provider', store_name: 'Dina Bakes' }));
+  await ok(403, call('DELETE', `/admin/providers/${extra.user.provider_id}`, null, C));
+  await ok(204, call('DELETE', `/admin/providers/${extra.user.provider_id}`, null, A));
+  await ok(404, call('DELETE', `/admin/providers/${extra.user.provider_id}`, null, A));
+  await ok(401, call('POST', '/auth/login', { email: 'dina@x.com', password: 'secret1' }));
+  assert.equal((await ok(200, call('GET', '/admin/dashboard', null, A))).providers.length, 1);
+
   await ok(204, call('DELETE', '/users/me', null, P));
   assert.equal((await ok(200, call('GET', '/orders', null, C))).length, 0); // provider's orders went with them
 });

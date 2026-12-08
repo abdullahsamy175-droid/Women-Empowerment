@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS service_providers (
   store_name          VARCHAR(150) NOT NULL CHECK (store_name <> ''),
   national_id         VARCHAR(30) UNIQUE,
   rating              DECIMAL(2, 1) NOT NULL DEFAULT 0, -- average of reviews, kept in sync by the reviews route
-  verification_status ENUM('pending', 'accepted', 'rejected') NOT NULL DEFAULT 'pending',
+  verification_status ENUM('pending', 'accepted', 'rejected', 'suspended') NOT NULL DEFAULT 'pending',
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

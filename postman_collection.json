@@ -2004,6 +2004,175 @@
               ]
             }
           }
+        },
+        {
+          "name": "Admin dashboard (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"has providers, customers, orders, items and the commission rate\", () => {",
+                  "  pm.expect(d.commission_rate).to.be.within(0, 1);",
+                  "  pm.expect(d.providers).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(d.customers).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(d.orders).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(d.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"orders carry what the profit is worked out from\", () => {",
+                  "  pm.expect(d.orders[0]).to.include.keys(\"status\", \"sub_total_amount\", \"delivery_fee\", \"total_amount\", \"payment_status\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "dashboard"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Suspend provider (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"suspended\", () => pm.expect(pm.response.json().verification_status).to.eql(\"suspended\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/providers/{{providerId}}/verification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "providers",
+                "{{providerId}}",
+                "verification"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verification_status\": \"suspended\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reactivate provider (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"active again\", () => pm.expect(pm.response.json().verification_status).to.eql(\"accepted\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/providers/{{providerId}}/verification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "providers",
+                "{{providerId}}",
+                "verification"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verification_status\": \"accepted\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Admin dashboard as customer → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "dashboard"
+              ]
+            }
+          }
         }
       ]
     },
@@ -2853,13 +3022,13 @@
           }
         },
         {
-          "name": "Delete provider account",
+          "name": "Delete provider (admin)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
@@ -2873,19 +3042,19 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{providerToken}}"
+                "value": "Bearer {{adminToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/users/me",
+              "raw": "{{baseUrl}}/admin/providers/{{providerId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "users",
-                "me"
-              ],
-              "query": []
+                "admin",
+                "providers",
+                "{{providerId}}"
+              ]
             }
           }
         },

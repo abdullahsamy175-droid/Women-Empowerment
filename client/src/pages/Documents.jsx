@@ -11,6 +11,7 @@ const STATUS = {
   pending: ['pending', 'Waiting for an admin', 'Upload your documents below. An admin checks them and accepts your shop.'],
   accepted: ['completed', 'Verified', 'Your shop is live. You can keep your documents up to date here.'],
   rejected: ['cancelled', 'Not accepted', 'An admin did not accept your documents. Check they are clear and complete.'],
+  suspended: ['out', 'Suspended', 'An admin has suspended your shop. Customers cannot see your items until it is reactivated.'],
 };
 
 // A provider's verification documents (photos or scans).
