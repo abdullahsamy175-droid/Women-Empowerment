@@ -1586,7 +1586,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"delivery_address_id\": \"{{addressId}}\",\n  \"special_instruction\": \"Please ring twice\",\n  \"items\": [\n    {\n      \"item_type\": \"food\",\n      \"item_id\": \"{{foodId}}\",\n      \"quantity\": 2\n    },\n    {\n      \"item_type\": \"service\",\n      \"item_id\": \"{{serviceId}}\",\n      \"slot_id\": \"{{slotId}}\"\n    }\n  ]\n}"
+              "raw": "{\n  \"delivery_address_id\": \"{{addressId}}\",\n  \"special_instruction\": \"Please ring twice\",\n  \"payment_method\": \"cash\",\n  \"items\": [\n    {\n      \"item_type\": \"food\",\n      \"item_id\": \"{{foodId}}\",\n      \"quantity\": 2\n    },\n    {\n      \"item_type\": \"service\",\n      \"item_id\": \"{{serviceId}}\",\n      \"slot_id\": \"{{slotId}}\"\n    }\n  ]\n}"
             }
           }
         },
@@ -1672,13 +1672,18 @@
           }
         },
         {
-          "name": "Get order with items",
+          "name": "Get order (items, steps, payment)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const o = pm.response.json();",
+                  "pm.test('food is delivered by the provider', () => pm.expect(o.needs_delivery).to.eql(true));",
+                  "pm.test('first step is placed', () => pm.expect(o.history.map((h) => h.status)).to.eql(['pending']));",
+                  "pm.test('cash payment waits for the delivery', () => { pm.expect(o.payment.payment_method).to.eql('cash'); pm.expect(o.payment.payment_status).to.eql('pending'); });",
+                  "pm.test('customer can only cancel', () => pm.expect(o.next).to.eql(['cancelled']));"
                 ]
               }
             }
@@ -1751,13 +1756,14 @@
           }
         },
         {
-          "name": "Provider accepts",
+          "name": "Provider accepts with an expected delivery time",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('time saved', () => pm.expect(pm.response.json().estimated_delivery).to.eql('2026-12-31 18:30:00'));"
                 ]
               }
             }
@@ -1788,12 +1794,55 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"accepted\"\n}"
+              "raw": "{\n  \"status\": \"accepted\",\n  \"estimated_delivery\": \"2026-12-31T18:30\"\n}"
             }
           }
         },
         {
-          "name": "Provider starts",
+          "name": "Provider changes the expected time",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('time changed', () => pm.expect(pm.response.json().estimated_delivery).to.eql('2026-12-31 19:00:00'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{providerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/estimate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "estimate"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estimated_delivery\": \"2026-12-31T19:00\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Provider starts preparing",
           "event": [
             {
               "listen": "test",
@@ -1835,7 +1884,49 @@
           }
         },
         {
-          "name": "Provider completes",
+          "name": "Delivered before going out → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{providerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "status"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Provider goes out for delivery",
           "event": [
             {
               "listen": "test",
@@ -1872,7 +1963,89 @@
             },
             "body": {
               "mode": "raw",
+              "raw": "{\n  \"status\": \"out_for_delivery\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Provider marks it delivered",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('delivered', () => pm.expect(pm.response.json().status).to.eql('completed'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{providerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "status"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
               "raw": "{\n  \"status\": \"completed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Open chat from the order (provider)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('has a conversation id', () => pm.expect(pm.response.json().conversation_id).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{providerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "chat"
+              ],
+              "query": []
             }
           }
         }
@@ -2048,6 +2221,45 @@
               "path": [
                 "admin",
                 "dashboard"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin order with every step (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('all five steps', () => pm.expect(pm.response.json().history.map((h) => h.status)).to.eql(['pending', 'accepted', 'in_progress', 'out_for_delivery', 'completed']));",
+                  "pm.test('paid at the door', () => pm.expect(pm.response.json().payment.payment_status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{orderId}}"
               ]
             }
           }

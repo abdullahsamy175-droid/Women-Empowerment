@@ -112,6 +112,7 @@ test('full flow: register → verify → sell → order → pay → review → c
   const order = await ok(201, call('POST', '/orders', {
     delivery_address_id: addr.address_id,
     special_instruction: 'Ring twice',
+    payment_method: 'card',
     items: [
       { item_type: 'food', item_id: cake.food_item_id, quantity: 2 },
       { item_type: 'service', item_id: clean.service_id, slot_id: slot.slot_id },
@@ -123,6 +124,14 @@ test('full flow: register → verify → sell → order → pay → review → c
   assert.equal(order.items.length, 2);
   assert.equal((await ok(200, call('GET', `/foods/${cake.food_item_id}`))).stock_quantity, 1);
   await ok(400, call('POST', '/orders', { items: [{ item_type: 'service', item_id: clean.service_id, slot_id: slot.slot_id }] }, C)); // slot taken
+  await ok(400, call('POST', '/orders', { items: [{ item_type: 'food', item_id: cake.food_item_id }], payment_method: 'bitcoin' }, C));
+  const placed = await ok(200, call('GET', `/orders/${order.order_id}`, null, C));
+  assert.equal(placed.needs_delivery, true);
+  assert.deepEqual(placed.next, ['cancelled']); // the customer can only cancel, while it is pending
+  assert.equal(placed.payment.payment_method, 'card'); // paid at the door, so pending until delivered
+  assert.equal(placed.payment.payment_status, 'pending');
+  assert.equal(placed.payment.amount, 621);
+  assert.deepEqual(placed.history.map((h) => h.status), ['pending']);
 
   // Cancelling gives back stock and frees the slot
   const order2 = await ok(201, call('POST', '/orders', { items: [{ item_type: 'food', item_id: cake.food_item_id }] }, C));
@@ -132,10 +141,34 @@ test('full flow: register → verify → sell → order → pay → review → c
   await ok(403, call('POST', '/reviews', { order_id: order.order_id, rating: 5 }, C)); // not completed yet
   await ok(400, call('PATCH', `/orders/${order.order_id}/status`, { status: 'completed' }, P)); // must go step by step
   await ok(400, call('PATCH', `/orders/${order.order_id}/status`, { status: 'accepted' }, C)); // customer can't accept
-  for (const status of ['accepted', 'in_progress', 'completed']) {
-    await ok(200, call('PATCH', `/orders/${order.order_id}/status`, { status }, P));
-  }
+
+  // Delivery: the provider accepts with an expected time, prepares, goes out, delivers
+  await ok(400, call('PATCH', `/orders/${order.order_id}/status`, { status: 'accepted', estimated_delivery: 'tomorrow' }, P));
+  const accepted = await ok(200, call('PATCH', `/orders/${order.order_id}/status`, { status: 'accepted', estimated_delivery: '2026-12-01T18:30' }, P));
+  assert.equal(accepted.estimated_delivery, '2026-12-01 18:30:00');
+  await ok(403, call('PATCH', `/orders/${order.order_id}/estimate`, { estimated_delivery: '2026-12-01T19:00' }, C));
+  assert.equal((await ok(200, call('PATCH', `/orders/${order.order_id}/estimate`, { estimated_delivery: '2026-12-01T19:00' }, P))).estimated_delivery, '2026-12-01 19:00:00');
+  await ok(200, call('PATCH', `/orders/${order.order_id}/status`, { status: 'in_progress' }, P));
+  await ok(400, call('PATCH', `/orders/${order.order_id}/status`, { status: 'completed' }, P)); // food is delivered first
+  await ok(200, call('PATCH', `/orders/${order.order_id}/status`, { status: 'out_for_delivery' }, P));
+  assert.deepEqual((await ok(200, call('GET', `/orders/${order.order_id}`, null, P))).next, ['completed']);
+  await ok(200, call('PATCH', `/orders/${order.order_id}/status`, { status: 'completed' }, P));
+  await ok(400, call('PATCH', `/orders/${order.order_id}/estimate`, { estimated_delivery: null }, P)); // finished
   const full = await ok(200, call('GET', `/orders/${order.order_id}`, null, P));
+  assert.deepEqual(full.history.map((h) => h.status), ['pending', 'accepted', 'in_progress', 'out_for_delivery', 'completed']);
+  assert.equal(full.history[1].changed_by_name, 'Mona');
+  assert.equal(full.payment.payment_status, 'success'); // delivering means she was paid at the door
+  assert.deepEqual(full.next, []);
+  const cancelledOrder = await ok(200, call('GET', `/orders/${order2.order_id}`, null, C));
+  assert.equal(cancelledOrder.history.at(-1).status, 'cancelled');
+  assert.equal(cancelledOrder.history.at(-1).changed_by_role, 'customer');
+
+  // Chat from the order page, for either side; both get the same conversation
+  const chatC = await ok(201, call('POST', `/orders/${order.order_id}/chat`, null, C));
+  const chatP = await ok(201, call('POST', `/orders/${order.order_id}/chat`, null, P));
+  assert.equal(chatC.conversation_id, chatP.conversation_id);
+  assert.equal((await ok(200, call('GET', `/orders/${order.order_id}`, null, C))).conversation_id, chatC.conversation_id);
+
   assert.equal(full.items[0].title, 'Chocolate cake');
   assert.equal(full.items[1].start_time, '10:00:00');
   assert.equal(full.city, 'Cairo');
@@ -166,6 +199,15 @@ test('full flow: register → verify → sell → order → pay → review → c
   assert.equal(done.status, 'completed');
   assert.equal(done.payment_status, 'success');
   assert.equal(done.sub_total_amount, 601); // commission is worked out from this: 10% = 60.1
+  assert.equal(done.needs_delivery, true);
+  assert.equal(done.estimated_delivery, '2026-12-01 19:00:00');
+  assert.ok(done.accepted_at && done.preparing_at && done.out_at && done.done_at && !done.cancelled_at);
+  await ok(403, call('GET', `/admin/orders/${order.order_id}`, null, C));
+  await ok(404, call('GET', '/admin/orders/999999', null, A));
+  const adminOrder = await ok(200, call('GET', `/admin/orders/${order.order_id}`, null, A));
+  assert.equal(adminOrder.history.length, 5);
+  assert.equal(adminOrder.items.length, 2);
+  assert.equal(adminOrder.customer_name, 'Sara');
   assert.equal(dash.providers[0].store_name, "Mona's Kitchen");
   assert.equal(dash.customers[0].email, 'sara@x.com');
   assert.equal(dash.items.find((i) => i.kind === 'food' && i.item_id === cake.food_item_id).sold, 2); // the cancelled order doesn't count

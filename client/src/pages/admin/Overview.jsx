@@ -17,7 +17,7 @@ export default function Overview({ data, range }) {
         <Kpi label="Total sales" value={egp(m.gross)} note={`${m.completed} completed ${m.completed === 1 ? 'order' : 'orders'}`} />
         <Kpi label="Your profit" tone="commission" value={egp(m.commission)} note={`${pct(rate)} commission on completed orders`} to="/admin/finance" />
         <Kpi label="Provider earnings" tone="provider" value={egp(m.providerEarnings)} note="Sales minus your commission" to="/admin/finance" />
-        <Kpi label="Open orders" value={egp(m.openValue)} note={`${m.openCount} pending, accepted or in progress`} to="/admin/orders" />
+        <Kpi label="Open orders" value={egp(m.openValue)} note={`${m.openCount} not delivered yet · see deliveries`} to="/admin/deliveries" />
       </div>
       <div className="kpis small">
         <Kpi label="Orders" value={num(m.orders)} note={`Average ${egp(m.average)} · ${m.cancelled} cancelled`} />

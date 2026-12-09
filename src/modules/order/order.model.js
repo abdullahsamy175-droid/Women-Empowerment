@@ -12,16 +12,30 @@ const ITEM_MODELS = { food: FoodItem, craft: CraftItem, service: DomesticService
 
 const money = (n) => Math.round(n * 100) / 100;
 
-// Orders the user is part of (as customer or as provider), with names and delivery address.
-// Takes two values: the user's customer_id, then provider_id.
-const SELECT = `SELECT o.*, cu.full_name AS customer_name, cu.phone_number AS customer_phone, sp.store_name,
+// Orders with names, phones and the delivery address. Food and craft orders are delivered by the
+// provider herself; an order needs delivery exactly when it has a delivery fee (see placeOrder).
+const SELECT = `SELECT o.*, o.delivery_fee > 0 AS needs_delivery,
+    cu.full_name AS customer_name, cu.phone_number AS customer_phone, sp.store_name, pu.phone_number AS provider_phone,
     a.street_address, a.city, a.district, a.building_number, a.floor
   FROM orders o
   JOIN customers c ON c.customer_id = o.customer_id
   JOIN users cu ON cu.user_id = c.user_id
   JOIN service_providers sp ON sp.provider_id = o.provider_id
-  LEFT JOIN user_addresses a ON a.address_id = o.delivery_address_id
-  WHERE (o.customer_id = ? OR o.provider_id = ?)`;
+  JOIN users pu ON pu.user_id = sp.user_id
+  LEFT JOIN user_addresses a ON a.address_id = o.delivery_address_id`;
+// Only the orders the user is part of. Takes the user's customer_id, then provider_id.
+const MINE = 'WHERE (o.customer_id = ? OR o.provider_id = ?)';
+
+const PAYMENT_METHODS = ['cash', 'card'];
+const withFlag = (o) => o && { ...o, needs_delivery: Boolean(o.needs_delivery) };
+
+// 'YYYY-MM-DDTHH:MM' (a datetime-local input) or 'YYYY-MM-DD HH:MM[:SS]' → 'YYYY-MM-DD HH:MM:SS'; null clears it.
+function toDateTime(v) {
+  if (v === null || v === '') return null;
+  const m = typeof v === 'string' && v.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2})?$/);
+  if (!m || Number.isNaN(Date.parse(`${m[1]}T${m[2]}`))) throw httpError(400, 'estimated_delivery must look like 2026-12-08T18:30');
+  return `${m[1]} ${m[2]}${m[3] ?? ':00'}`;
+}
 
 class OrderModel extends Model {
   constructor() {
@@ -31,10 +45,13 @@ class OrderModel extends Model {
   }
 
   // items: [{ item_type: 'food' | 'craft' | 'service', item_id, quantity, slot_id }]
-  // Checks every item, takes stock / books slots, then saves the order and its lines: all or nothing.
-  placeOrder(user, { items, delivery_address_id, special_instruction }) {
+  // payment_method: 'cash' (default) or 'card', both paid to the provider at the door.
+  // Checks every item, takes stock / books slots, then saves the order, its lines, its payment and
+  // its first history step: all or nothing.
+  placeOrder(user, { items, delivery_address_id, special_instruction, payment_method = 'cash' }) {
     return transaction(async (db) => {
       if (!Array.isArray(items) || !items.length) throw httpError(400, 'items must be a non-empty array');
+      if (!PAYMENT_METHODS.includes(payment_method)) throw httpError(400, 'payment_method must be cash or card');
       if (delivery_address_id &&
           !(await one('SELECT 1 FROM user_addresses WHERE address_id = ? AND user_id = ?', [delivery_address_id, user.user_id], db))) {
         throw httpError(400, 'delivery_address_id is not one of your addresses');
@@ -100,26 +117,56 @@ class OrderModel extends Model {
       for (const line of lines) {
         order.items.push(await OrderItem.create({ ...line, order_id: order.order_id }, db));
       }
+      await query(
+        'INSERT INTO payment_transactions (order_id, user_id, amount, payment_method) VALUES (?, ?, ?, ?)',
+        [order.order_id, user.user_id, order.total_amount, payment_method], db
+      );
+      await query('INSERT INTO order_status_history (order_id, status, changed_by, changed_at) VALUES (?, ?, ?, ?)',
+        [order.order_id, 'pending', user.user_id, order.order_date], db);
       return order;
     });
   }
 
-  findForUser(user, status) {
-    return query(
-      `${SELECT} AND (? IS NULL OR o.status = ?) ORDER BY o.order_date DESC, o.order_id DESC`,
+  async findForUser(user, status) {
+    const rows = await query(
+      `${SELECT} ${MINE} AND (? IS NULL OR o.status = ?) ORDER BY o.order_date DESC, o.order_id DESC`,
       [user.customer_id, user.provider_id, status, status]
     );
+    return rows.map(withFlag);
   }
 
-  // With its order lines. Returns undefined if the user is not part of the order.
+  // With everything the order page shows. Returns undefined if the user is not part of the order.
   async findOneForUser(user, orderId) {
-    const order = await one(`${SELECT} AND o.order_id = ?`, [user.customer_id, user.provider_id, orderId]);
-    if (order) order.items = await OrderItem.findByOrder(order.order_id);
-    return order;
+    const order = await one(`${SELECT} ${MINE} AND o.order_id = ?`, [user.customer_id, user.provider_id, orderId]);
+    return order && this.details(order);
   }
 
-  // Cancelling puts the stock back and frees booked slots.
-  setStatus(orderId, status) {
+  // Any order, for the admin.
+  async findFull(orderId) {
+    const order = await one(`${SELECT} WHERE o.order_id = ?`, [orderId]);
+    return order && this.details(order);
+  }
+
+  // Adds the lines, every status step (with who made it), the payments, the review and the chat between the two.
+  async details(order) {
+    const [items, history, payments, review, chat] = await Promise.all([
+      OrderItem.findByOrder(order.order_id),
+      query(
+        `SELECT h.status, h.note, h.changed_at, u.full_name AS changed_by_name, u.user_type AS changed_by_role
+         FROM order_status_history h LEFT JOIN users u ON u.user_id = h.changed_by
+         WHERE h.order_id = ? ORDER BY h.changed_at, h.history_id`, [order.order_id]),
+      query('SELECT * FROM payment_transactions WHERE order_id = ? ORDER BY transaction_id', [order.order_id]),
+      one('SELECT * FROM reviews WHERE order_id = ?', [order.order_id]),
+      one('SELECT conversation_id FROM chat_conversations WHERE customer_id = ? AND provider_id = ?', [order.customer_id, order.provider_id]),
+    ]);
+    return { ...withFlag(order), items, history, payments, payment: payments.at(-1) ?? null, review: review ?? null, conversation_id: chat?.conversation_id ?? null };
+  }
+
+  // Moves the order to `status` and writes the step to its history.
+  //   cancelled: puts the stock back and frees booked slots.
+  //   completed: the provider was paid at the door, so a pending payment becomes paid.
+  // estimated_delivery (optional) sets or clears the expected time.
+  setStatus(orderId, status, { userId, note, estimated_delivery } = {}) {
     return transaction(async (db) => {
       if (status === 'cancelled') {
         for (const { table, idColumn } of [FoodItem, CraftItem]) {
@@ -133,9 +180,20 @@ class OrderModel extends Model {
         }
         await query('UPDATE appointment_slots SET is_booked = FALSE WHERE slot_id IN (SELECT slot_id FROM order_items WHERE order_id = ?)', [orderId], db);
       }
+      if (status === 'completed') {
+        await query("UPDATE payment_transactions SET payment_status = 'success' WHERE order_id = ? AND payment_status = 'pending'", [orderId], db);
+      }
       await query('UPDATE orders SET status = ? WHERE order_id = ?', [status, orderId], db);
+      if (estimated_delivery !== undefined) await this.setEstimate(orderId, estimated_delivery, db);
+      await query('INSERT INTO order_status_history (order_id, status, changed_by, note) VALUES (?, ?, ?, ?)',
+        [orderId, status, userId ?? null, note ? String(note).slice(0, 255) : null], db);
       return this.findById(orderId, db);
     });
+  }
+
+  async setEstimate(orderId, value, db) {
+    await query('UPDATE orders SET estimated_delivery = ? WHERE order_id = ?', [toDateTime(value), orderId], db);
+    return this.findById(orderId, db);
   }
 }
 

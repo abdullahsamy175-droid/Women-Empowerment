@@ -120,14 +120,29 @@ CREATE TABLE IF NOT EXISTS orders (
   provider_id         INT NOT NULL,
   delivery_address_id INT,
   special_instruction TEXT,
-  status              ENUM('pending', 'accepted', 'in_progress', 'completed', 'cancelled') NOT NULL DEFAULT 'pending',
+  -- pending → accepted → in_progress (preparing) → out_for_delivery (food/craft only) → completed, or cancelled
+  status              ENUM('pending', 'accepted', 'in_progress', 'out_for_delivery', 'completed', 'cancelled') NOT NULL DEFAULT 'pending',
   sub_total_amount    DECIMAL(10, 2) NOT NULL,
   delivery_fee        DECIMAL(10, 2) NOT NULL DEFAULT 0,
   total_amount        DECIMAL(10, 2) NOT NULL,
   order_date          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  estimated_delivery  DATETIME, -- when the provider expects to deliver (or finish the service)
   FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE,
   FOREIGN KEY (provider_id) REFERENCES service_providers(provider_id) ON DELETE CASCADE,
   FOREIGN KEY (delivery_address_id) REFERENCES user_addresses(address_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Every step an order went through, who moved it there and when. The first row is 'pending' (order placed).
+CREATE TABLE IF NOT EXISTS order_status_history (
+  history_id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id   INT NOT NULL,
+  status     ENUM('pending', 'accepted', 'in_progress', 'out_for_delivery', 'completed', 'cancelled') NOT NULL,
+  changed_by INT, -- user who made the change; NULL if that account was deleted
+  note       VARCHAR(255), -- e.g. why it was cancelled
+  changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (order_id, changed_at),
+  FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE,
+  FOREIGN KEY (changed_by) REFERENCES users(user_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- One line of an order: exactly one of food / craft / service, matching item_type.

@@ -1,4 +1,5 @@
 const { query, one } = require('../../db/connection');
+const Order = require('../order/order.model');
 
 // Every food, craft and service in one shape. Services have no stock; food can be hidden.
 const ITEMS = `
@@ -27,7 +28,10 @@ class AdminModel {
                (SELECT a.city FROM user_addresses a WHERE a.user_id = u.user_id ORDER BY a.address_id LIMIT 1) AS city
              FROM customers c JOIN users u ON u.user_id = c.user_id
              ORDER BY u.created_at DESC, c.customer_id DESC`),
+      // h: when the order first reached each step, from its history.
       query(`SELECT o.order_id, o.status, o.sub_total_amount, o.delivery_fee, o.total_amount, o.order_date,
+               o.estimated_delivery, o.delivery_fee > 0 AS needs_delivery, a.city,
+               h.accepted_at, h.preparing_at, h.out_at, h.done_at, h.cancelled_at,
                o.customer_id, o.provider_id, sp.store_name, u.full_name AS customer_name,
                (SELECT SUM(quantity) FROM order_items oi WHERE oi.order_id = o.order_id) AS item_count,
                (SELECT GROUP_CONCAT(DISTINCT item_type ORDER BY item_type) FROM order_items oi WHERE oi.order_id = o.order_id) AS kinds,
@@ -36,8 +40,16 @@ class AdminModel {
              JOIN service_providers sp ON sp.provider_id = o.provider_id
              JOIN customers c ON c.customer_id = o.customer_id
              JOIN users u ON u.user_id = c.user_id
+             LEFT JOIN user_addresses a ON a.address_id = o.delivery_address_id
              LEFT JOIN payment_transactions p ON p.transaction_id =
                (SELECT MAX(transaction_id) FROM payment_transactions WHERE order_id = o.order_id)
+             LEFT JOIN (SELECT order_id,
+                 MIN(CASE WHEN status = 'accepted' THEN changed_at END) AS accepted_at,
+                 MIN(CASE WHEN status = 'in_progress' THEN changed_at END) AS preparing_at,
+                 MIN(CASE WHEN status = 'out_for_delivery' THEN changed_at END) AS out_at,
+                 MIN(CASE WHEN status = 'completed' THEN changed_at END) AS done_at,
+                 MIN(CASE WHEN status = 'cancelled' THEN changed_at END) AS cancelled_at
+               FROM order_status_history GROUP BY order_id) h ON h.order_id = o.order_id
              ORDER BY o.order_date DESC, o.order_id DESC`),
       query(`SELECT i.*,
                (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id
@@ -50,9 +62,14 @@ class AdminModel {
       commission_rate: commissionRate(),
       providers,
       customers,
-      orders,
+      orders: orders.map((o) => ({ ...o, needs_delivery: Boolean(o.needs_delivery) })),
       items: items.map((i) => ({ ...i, is_available: Boolean(i.is_available) })), // UNION drops the BOOLEAN type
     };
+  }
+
+  // One order with its lines, every step, payments, review and address.
+  order(orderId) {
+    return Order.findFull(orderId);
   }
 
   // Deletes the provider's whole account: her shop, items, documents and the orders placed with her (ON DELETE CASCADE).

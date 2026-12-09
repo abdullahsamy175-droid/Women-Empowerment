@@ -15,6 +15,7 @@ export default function Cart({ user, cart }) {
   const navigate = useNavigate();
   const [addressId, setAddressId] = useState(null);
   const [note, setNote] = useState('');
+  const [payment, setPayment] = useState('cash');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -36,6 +37,7 @@ export default function Cart({ user, cart }) {
           items: lines.map((l) => ({ item_type: l.kind, item_id: l.item_id, quantity: l.qty, slot_id: l.slot_id ?? undefined })),
           delivery_address_id: addressId,
           special_instruction: note || undefined,
+          payment_method: payment,
         },
       });
       cart.clear();
@@ -97,7 +99,21 @@ export default function Cart({ user, cart }) {
           </section>
 
           <section className="panel">
-            <h2 className="step"><span>3</span>Note for {lines[0].store_name}</h2>
+            <h2 className="step"><span>3</span>Payment</h2>
+            <div className="pay-options" role="radiogroup" aria-label="Payment method">
+              {[['cash', 'Cash'], ['card', 'Card']].map(([k, l]) => (
+                <label key={k} className={`pay-option${payment === k ? ' on' : ''}`}>
+                  <input type="radio" name="payment" value={k} checked={payment === k} onChange={() => setPayment(k)} />
+                  <strong>{l} {delivery ? 'on delivery' : 'at the appointment'}</strong>
+                  <small className="muted">{k === 'cash' ? `Pay ${lines[0].store_name} in cash` : `${lines[0].store_name} brings a card machine`}</small>
+                </label>
+              ))}
+            </div>
+            <small className="muted">Nothing is charged now. You pay {money(subTotal + delivery)} when {delivery ? 'your order arrives' : 'the service is done'}.</small>
+          </section>
+
+          <section className="panel">
+            <h2 className="step"><span>4</span>Note for {lines[0].store_name}</h2>
             <Field label="Special instructions" hint="Optional, e.g. a message on the cake or the gate code">
               <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
             </Field>
@@ -113,7 +129,7 @@ export default function Cart({ user, cart }) {
           </dl>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn wide" disabled={busy}>{busy ? 'Placing order…' : user ? 'Place order' : 'Log in to order'}</button>
-          <small className="muted">You can cancel while the order is still pending.</small>
+          <small className="muted">You can cancel until {lines[0].store_name} accepts it. {delivery ? `${lines[0].store_name} delivers it herself.` : ''}</small>
         </aside>
       </form>
     </>

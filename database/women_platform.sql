@@ -135,14 +135,29 @@ CREATE TABLE IF NOT EXISTS orders (
   provider_id         INT NOT NULL,
   delivery_address_id INT,
   special_instruction TEXT,
-  status              ENUM('pending', 'accepted', 'in_progress', 'completed', 'cancelled') NOT NULL DEFAULT 'pending',
+  -- pending → accepted → in_progress (preparing) → out_for_delivery (food/craft only) → completed, or cancelled
+  status              ENUM('pending', 'accepted', 'in_progress', 'out_for_delivery', 'completed', 'cancelled') NOT NULL DEFAULT 'pending',
   sub_total_amount    DECIMAL(10, 2) NOT NULL,
   delivery_fee        DECIMAL(10, 2) NOT NULL DEFAULT 0,
   total_amount        DECIMAL(10, 2) NOT NULL,
   order_date          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  estimated_delivery  DATETIME, -- when the provider expects to deliver (or finish the service)
   FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE,
   FOREIGN KEY (provider_id) REFERENCES service_providers(provider_id) ON DELETE CASCADE,
   FOREIGN KEY (delivery_address_id) REFERENCES user_addresses(address_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Every step an order went through, who moved it there and when. The first row is 'pending' (order placed).
+CREATE TABLE IF NOT EXISTS order_status_history (
+  history_id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id   INT NOT NULL,
+  status     ENUM('pending', 'accepted', 'in_progress', 'out_for_delivery', 'completed', 'cancelled') NOT NULL,
+  changed_by INT, -- user who made the change; NULL if that account was deleted
+  note       VARCHAR(255), -- e.g. why it was cancelled
+  changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (order_id, changed_at),
+  FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE,
+  FOREIGN KEY (changed_by) REFERENCES users(user_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- One line of an order: exactly one of food / craft / service, matching item_type.
@@ -223,7 +238,7 @@ INSERT IGNORE INTO categories (category_name, description) VALUES
 
 SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE chat_messages; TRUNCATE TABLE chat_conversations; TRUNCATE TABLE reviews;
-TRUNCATE TABLE payment_transactions; TRUNCATE TABLE order_items; TRUNCATE TABLE orders;
+TRUNCATE TABLE payment_transactions; TRUNCATE TABLE order_status_history; TRUNCATE TABLE order_items; TRUNCATE TABLE orders;
 TRUNCATE TABLE appointment_slots; TRUNCATE TABLE domestic_services; TRUNCATE TABLE craft_items;
 TRUNCATE TABLE food_items; TRUNCATE TABLE categories; TRUNCATE TABLE user_addresses;
 TRUNCATE TABLE verification_documents; TRUNCATE TABLE service_providers; TRUNCATE TABLE customers;
@@ -347,14 +362,17 @@ INSERT INTO appointment_slots (service_id, slot_date, start_time, end_time, is_b
   (6, '2026-12-22', '17:00', '19:00', false),
   (7, '2026-12-24', '12:00', '17:00', false);
 
--- Orders in every status. Totals = sum of lines + 20 delivery for food/craft orders.
-INSERT INTO orders (customer_id, provider_id, delivery_address_id, special_instruction, status, sub_total_amount, delivery_fee, total_amount, order_date) VALUES
-  (1, 1, 1, 'Extra crispy onions on the koshari please', 'completed',   380, 20, 400, '2026-10-10 12:00:00'),
-  (2, 2, 2, NULL,                                          'in_progress', 200, 20, 220, '2026-10-18 15:30:00'),
-  (3, 3, 3, 'There is a cat at home',                      'completed',   400, 0,  400, '2026-10-15 09:00:00'),
-  (1, 2, 1, 'Blue and white beads please',                 'pending',     180, 20, 200, '2026-10-22 18:45:00'),
-  (4, 1, 4, NULL,                                          'cancelled',    90, 20, 110, '2026-10-20 13:10:00'),
-  (2, 1, 2, 'Less salt if possible',                       'accepted',    140, 20, 160, '2026-10-22 10:00:00');
+-- Orders in every step. Totals = sum of lines + 20 delivery for food/craft orders.
+-- Finished orders are in the past; open ones are placed relative to NOW() so the delivery board looks live.
+INSERT INTO orders (customer_id, provider_id, delivery_address_id, special_instruction, status, sub_total_amount, delivery_fee, total_amount, order_date, estimated_delivery) VALUES
+  (1, 1, 1, 'Extra crispy onions on the koshari please', 'completed',        380, 20, 400, '2026-10-10 12:00:00', '2026-10-10 13:30:00'),
+  (2, 2, 2, NULL,                                          'in_progress',      200, 20, 220, NOW() - INTERVAL 1 DAY,      NOW() + INTERVAL 1 DAY),
+  (3, 3, 3, 'There is a cat at home',                      'completed',        400, 0,  400, '2026-10-15 09:00:00', '2026-10-17 13:00:00'),
+  (1, 2, 1, 'Blue and white beads please',                 'pending',          180, 20, 200, NOW() - INTERVAL 40 MINUTE,  NULL),
+  (4, 1, 4, NULL,                                          'cancelled',         90, 20, 110, '2026-10-20 13:10:00', NULL),
+  (2, 1, 2, 'Less salt if possible',                       'accepted',         140, 20, 160, NOW() - INTERVAL 2 HOUR,     NOW() + INTERVAL 1 HOUR),
+  (4, 1, 4, 'Please call when you are downstairs',         'out_for_delivery', 110, 20, 130, NOW() - INTERVAL 3 HOUR,     NOW() - INTERVAL 10 MINUTE),
+  (1, 1, 1, NULL,                                          'completed',        160, 20, 180, '2026-11-14 18:00:00', '2026-11-14 20:30:00');
 
 INSERT INTO order_items (order_id, item_type, food_item_id, craft_item_id, service_id, slot_id, unit_price, quantity, sub_total) VALUES
   (1, 'food',    2,    NULL, NULL, NULL, 110, 2, 220),
@@ -363,14 +381,48 @@ INSERT INTO order_items (order_id, item_type, food_item_id, craft_item_id, servi
   (3, 'service', NULL, NULL, 1,    1,    400, 1, 400),
   (4, 'craft',   NULL, 3,    NULL, NULL,  60, 3, 180),
   (5, 'food',    1,    NULL, NULL, NULL,  90, 1,  90),
-  (6, 'food',    5,    NULL, NULL, NULL, 140, 1, 140);
+  (6, 'food',    5,    NULL, NULL, NULL, 140, 1, 140),
+  (7, 'food',    2,    NULL, NULL, NULL, 110, 1, 110),
+  (8, 'food',    3,    NULL, NULL, NULL, 160, 1, 160);
 
+-- Every step of every order (who and when). changed_by is a user_id: customers 5-8, providers 2-4.
+INSERT INTO order_status_history (order_id, status, changed_by, note, changed_at) VALUES
+  (1, 'pending',          5, NULL, '2026-10-10 12:00:00'),
+  (1, 'accepted',         2, NULL, '2026-10-10 12:06:00'),
+  (1, 'in_progress',      2, NULL, '2026-10-10 12:20:00'),
+  (1, 'out_for_delivery', 2, NULL, '2026-10-10 13:15:00'),
+  (1, 'completed',        2, NULL, '2026-10-10 13:42:00'),
+  (2, 'pending',          6, NULL, NOW() - INTERVAL 1 DAY),
+  (2, 'accepted',         3, NULL, NOW() - INTERVAL 1 DAY + INTERVAL 25 MINUTE),
+  (2, 'in_progress',      3, NULL, NOW() - INTERVAL 20 HOUR),
+  (3, 'pending',          7, NULL, '2026-10-15 09:00:00'),
+  (3, 'accepted',         4, NULL, '2026-10-15 09:40:00'),
+  (3, 'in_progress',      4, NULL, '2026-10-17 10:05:00'),
+  (3, 'completed',        4, NULL, '2026-10-17 12:50:00'),
+  (4, 'pending',          5, NULL, NOW() - INTERVAL 40 MINUTE),
+  (5, 'pending',          8, NULL, '2026-10-20 13:10:00'),
+  (5, 'cancelled',        2, 'Out of molokhia today, sorry!', '2026-10-20 13:25:00'),
+  (6, 'pending',          6, NULL, NOW() - INTERVAL 2 HOUR),
+  (6, 'accepted',         2, NULL, NOW() - INTERVAL 110 MINUTE),
+  (7, 'pending',          8, NULL, NOW() - INTERVAL 3 HOUR),
+  (7, 'accepted',         2, NULL, NOW() - INTERVAL 170 MINUTE),
+  (7, 'in_progress',      2, NULL, NOW() - INTERVAL 150 MINUTE),
+  (7, 'out_for_delivery', 2, NULL, NOW() - INTERVAL 40 MINUTE),
+  (8, 'pending',          5, NULL, '2026-11-14 18:00:00'),
+  (8, 'accepted',         2, NULL, '2026-11-14 18:03:00'),
+  (8, 'in_progress',      2, NULL, '2026-11-14 18:10:00'),
+  (8, 'out_for_delivery', 2, NULL, '2026-11-14 19:55:00'),
+  (8, 'completed',        2, NULL, '2026-11-14 20:20:00');
+
+-- Paid to the provider at the door: pending until the order is delivered.
 INSERT INTO payment_transactions (order_id, user_id, amount, payment_method, payment_status) VALUES
   (1, 5, 400, 'cash', 'success'),
-  (2, 6, 220, 'card', 'success'),
+  (2, 6, 220, 'card', 'pending'),
   (3, 7, 400, 'cash', 'success'),
   (4, 5, 200, 'card', 'pending'),
-  (6, 6, 160, 'card', 'failed');
+  (6, 6, 160, 'cash', 'pending'),
+  (7, 8, 130, 'cash', 'pending'),
+  (8, 5, 180, 'card', 'success');
 
 -- Matches service_providers.rating above (Mona 5.0, Salma 4.0).
 INSERT INTO reviews (order_id, customer_id, provider_id, rating, comment) VALUES

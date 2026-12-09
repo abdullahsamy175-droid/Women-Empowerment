@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { isLate, statusLabel } from '../../orderSteps.js';
 
 // Formatting
 export const egp = (n) => `${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} EGP`;
@@ -10,9 +11,9 @@ export const date = (d) => (d ? new Date(d.replace(' ', 'T')).toLocaleDateString
 export const when = (d) => new Date(d.replace(' ', 'T')).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const round2 = (n) => Math.round(n * 100) / 100;
 
-export const ORDER_STATUS = [['pending', 'Pending'], ['accepted', 'Accepted'], ['in_progress', 'In progress'], ['completed', 'Completed'], ['cancelled', 'Cancelled']];
+export const ORDER_STATUS = [['pending', 'Waiting to accept'], ['accepted', 'Accepted'], ['in_progress', 'Preparing'], ['out_for_delivery', 'Out for delivery'], ['completed', 'Completed'], ['cancelled', 'Cancelled']];
 export const ORDER_LABEL = Object.fromEntries(ORDER_STATUS);
-export const OPEN = ['pending', 'accepted', 'in_progress'];
+export const OPEN = ['pending', 'accepted', 'in_progress', 'out_for_delivery'];
 export const KIND = { food: 'Food', craft: 'Craft', service: 'Service' };
 
 // Provider account states: [label, pill class]
@@ -23,7 +24,11 @@ export const PROVIDER_STATUS = {
   rejected: ['Rejected', 'cancelled'],
 };
 export const ProviderPill = ({ status }) => <span className={`pill ${PROVIDER_STATUS[status]?.[1]}`}>{PROVIDER_STATUS[status]?.[0] ?? status}</span>;
-export const OrderPill = ({ status }) => <span className={`pill ${status}`}>{ORDER_LABEL[status]}</span>;
+// With the order, services read "In progress" / "Done" and food or crafts "Preparing" / "Delivered".
+export const OrderPill = ({ status, order }) => (
+  <span className={`pill plain ${status}`}>{order ? statusLabel(status, order.needs_delivery) : ORDER_LABEL[status]}</span>
+);
+export const LateTag = ({ order }) => (isLate(order) ? <span className="pill out">Late</span> : null);
 export const PayLabel = ({ status }) => (status
   ? <span className={`pay ${status}`}>{status === 'success' ? 'Paid' : status === 'failed' ? 'Failed' : 'Unpaid'}</span>
   : <span className="muted">No payment</span>);
@@ -116,11 +121,11 @@ export function OrdersTable({ orders, rate, hide = [] }) {
         <tbody>
           {orders.map((o) => (
             <tr key={o.order_id}>
-              <td className="mono">#{o.order_id}<small className="muted block">{o.item_count} {o.item_count === 1 ? 'item' : 'items'} · {o.kinds?.split(',').map((k) => KIND[k]).join(', ')}</small></td>
+              <td className="mono"><Link className="strong-link" to={`/admin/orders/${o.order_id}`}>#{o.order_id}</Link><small className="muted block">{o.item_count} {o.item_count === 1 ? 'item' : 'items'} · {o.kinds?.split(',').map((k) => KIND[k]).join(', ')}</small></td>
               <td className="mono nowrap">{when(o.order_date)}</td>
               {!hide.includes('shop') && <td><Link className="strong-link" to={`/admin/providers/${o.provider_id}`}>{o.store_name}</Link></td>}
               {!hide.includes('customer') && <td><Link className="strong-link" to={`/admin/customers/${o.customer_id}`}>{o.customer_name}</Link></td>}
-              <td><OrderPill status={o.status} /></td>
+              <td><span className="pill-row"><OrderPill status={o.status} order={o} /><LateTag order={o} /></span></td>
               <td><PayLabel status={o.payment_status} />{o.payment_method && <small className="muted block">{o.payment_method}</small>}</td>
               <td className="num mono">{egp(o.total_amount)}</td>
               <td className="num mono">{o.status === 'completed' ? egp(commissionOf(o, rate)) : <span className="muted">–</span>}</td>

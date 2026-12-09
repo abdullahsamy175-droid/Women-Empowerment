@@ -110,7 +110,7 @@ All passwords: **`password123`**
 | `hoda@example.com` | Provider — Hoda Handmade | Verified, sells handmade crochet, knitting and beadwork, plus homemade jams and pickles |
 | `salma@example.com` | Provider — Salma Home Services | Verified, sells cleaning and ironing services, plus feteer and breakfast breads |
 | `nour@example.com` | Provider — Nour Sweets | **Pending**: no products yet. She adds her own (food only) after an admin accepts her |
-| `admin@example.com` | Admin | Dashboard: orders, sales and profit, providers (accept, suspend, delete) and customers |
+| `admin@example.com` | Admin | Dashboard: orders, deliveries, sales and profit, providers (accept, suspend, delete) and customers |
 
 Every product belongs to one store only, so no two stores offer the same product. Product photos are stored in
 `client/public/images` (credits for the downloaded ones in `client/public/images/CREDITS.md`).
@@ -129,19 +129,34 @@ Every product belongs to one store only, so no two stores offer the same product
    1. Change quantities with − / + (it stops at the stock available).
    2. For a service, **choose an appointment time**.
    3. Choose a saved **address** or add a new one.
-   4. Optional note for the store (e.g. a message on the cake).
-   5. **Place order**. Food and crafts add a 20 EGP delivery fee; services have none.
-4. You land on the **order page** showing its progress: Pending → Accepted → In progress → Completed.
-   You can **Cancel** while it is still pending.
-5. **Orders** lists all your orders; click one to open it.
+   4. **Payment**: cash or card, paid to the provider **when the order arrives** (or at the appointment for a
+      service). Nothing is charged online.
+   5. Optional note for the store (e.g. a message on the cake).
+   6. **Place order**. Food and crafts add a 20 EGP delivery fee; services have none.
+4. You land on the **order page**. It updates by itself every few seconds:
+   - a line at the top says what is happening now and when to expect it (it turns red if the provider is late);
+   - the steps with the time each one happened: **Placed → Accepted → Preparing → Out for delivery → Delivered**
+     (a service: Placed → Accepted → In progress → Done);
+   - **Messages** — chat with the provider about the order;
+   - **Activity** — every step, who made it and when (and why, if it was cancelled);
+   - the provider's phone number once she accepts.
+   You can **Cancel** until the provider accepts.
+5. After delivery, **rate the order** (1 to 5 stars and a comment) on the same page. The shop's rating is the average.
+6. **Orders** lists all your orders with their step and expected time; click one to open it.
 
 You can fill a cart without logging in — you'll be asked to log in at checkout and brought back to the cart.
 
 ### Provider (e.g. mona)
 
-- **Orders** — incoming orders. Open one and move it along: **Mark accepted** (or **Cancel**) →
-  **Mark in progress** → **Mark completed**. The order page shows the items, booked time, address and the
-  customer's phone number.
+- **Orders** — incoming orders. **You deliver food and craft orders yourself.** Open an order and move it along:
+  1. Set the **expected delivery time** (the customer sees it) and **Accept order** — or **Cancel order** with a reason.
+  2. **Start preparing**.
+  3. **Out for delivery** when you leave with it.
+  4. **Mark delivered** when it is handed over and paid. This also records the payment as paid (cash or card at
+     the door).
+  A service skips step 3: **Start the service**, then **Mark done**. You can change the expected time while the
+  order is open (**Save time**). The page also shows the address, the customer's phone and the chat with her.
+  From the list you can take the next step without opening the order.
 - **My shop** — everything you sell, grouped by type:
   - **Add listing** — title, description, category, photo (JPEG/PNG/WebP, **under 2 MB**), price, and stock
     (leave stock empty for "made to order"). For services: hourly rate and hours needed.
@@ -158,7 +173,7 @@ You can fill a cart without logging in — you'll be asked to log in at checkout
 ### Admin (admin@example.com)
 
 The admin only uses the **dashboard**: logging in opens it, and Home, Browse and Orders are not shown. The menu on the
-left has five sections. The **date range** at the top right (all time, last 7 / 30 / 90 days, this year) changes the
+left has six sections. The **date range** at the top right (all time, last 7 / 30 / 90 days, this year) changes the
 numbers in every section.
 
 - **Overview** — total sales, **your profit** (commission), what providers earned, and the value of orders still
@@ -167,6 +182,17 @@ numbers in every section.
   approval, and the latest orders.
 - **Orders** — every order with provider, customer, status, payment, total and your commission on it. Filter by
   status or provider, or search by order number, provider or customer.
+- **Deliveries** — the delivery process for the whole platform:
+  - **Live board** — every order not finished yet, in its step (waiting to accept, accepted, preparing, out for
+    delivery), with how long it has been in that step and the time the provider gave. Late ones are marked red and
+    counted on the menu.
+  - **Where the time goes** — the average time of each stage (accepting, starting, preparing, on the road) and from
+    order to door; **On time** — how many deliveries arrived before the time the provider gave.
+  - **By provider** — open and late orders, deliveries, average time and on-time share for each provider.
+  - **Latest deliveries** — when each was placed and delivered, how long it took and how late or early it was.
+  - Click any order (here or in **Orders**) to see its **full process**: every step with who made it, the time and
+    how long it took since the step before, the promised and actual delivery time, address, phones, payment,
+    items and the customer's rating.
 - **Providers** — all providers with their status (Waiting, Active, Suspended, Rejected), items, orders, sales, what
   they earned and what you earned from them. Click one to open her **profile**:
   - her contact details, national ID number and verification documents;
@@ -206,8 +232,11 @@ npm install
 
 Then restart both windows (`Ctrl + C`, then `npm run dev` again) and press **Ctrl + Shift + R** in the browser.
 
-If the update changed the demo data (`database/women_platform.sql`), import it again in phpMyAdmin (step 3).
-This resets all data.
+If the update changed the demo data (`database/women_platform.sql`), import it again in phpMyAdmin (step 3), or
+run `npm run seed`. This resets all data. You don't need to do this for the database to work: when the backend
+starts it adds anything new (like the delivery steps) to your existing database and keeps your data.
+The demo orders that are still open are dated relative to when you load the demo data, so the delivery board
+looks live; `npm run seed` uses your computer's time zone, phpMyAdmin uses the database server's.
 
 **With a ZIP:** download it again, copy your `.env` into the new folder, and repeat steps 5 (and 3 if needed).
 
